@@ -17,7 +17,10 @@ for m in bpy.data.materials:
     if k=='glass':b.inputs['Base Color'].default_value=(.02,.10,.13,1);b.inputs['Roughness'].default_value=.12;continue
     if k=='bronze':b.inputs['Base Color'].default_value=(.62,.36,.13,1);b.inputs['Metallic'].default_value=1;b.inputs['Roughness'].default_value=.36;continue
     c,nm,r,s=T[k];t=N.new('ShaderNodeTexImage');t.image=bpy.data.images.load(os.path.abspath('tx/'+c),check_existing=True);l.new(t.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=r;b.inputs['Metallic'].default_value=0
-    if k=='hairs':b.inputs['Specular IOR Level'].default_value=.25;l.new(t.outputs[0],b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value=.16
+    if k in('hairs','hair_soft','m009_opacity'):b.inputs['Specular IOR Level'].default_value=.22
+    if k=='hairs':b.inputs['Specular IOR Level'].default_value=.25;l.new(t.outputs[0],b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value=.0
+    if k=='m009_head' and os.path.exists('tx/head_r.png'): # skin has a soft shine, hair does not
+        rr=(N).new('ShaderNodeTexImage');rr.image=bpy.data.images.load(os.path.abspath('tx/head_r.png'),check_existing=True);rr.image.colorspace_settings.name='Non-Color';sc_=(N).new('ShaderNodeSeparateColor');l.new(rr.outputs[0],sc_.inputs[0]);l.new(sc_.outputs[1],b.inputs['Roughness'])
     if k=='m009_opacity':l.new(t.outputs[1],b.inputs['Alpha'])
     if nm:
         q=N.new('ShaderNodeTexImage');q.image=bpy.data.images.load(os.path.abspath('tx/'+nm),check_existing=True);q.image.colorspace_settings.name='Non-Color';z=N.new('ShaderNodeNormalMap');z.inputs[0].default_value=s;l.new(q.outputs[0],z.inputs[1]);l.new(z.outputs[0],b.inputs['Normal'])

@@ -14,7 +14,7 @@ def want(end,out):
     p=find(end)
     if p:J.append((RB+u.quote(p) if hasattr(u,'quote') else RB+p.replace(' ','%20'),out))
 for a in('Sports_Male_01','Male_Adult_05'):want(f'/{a}_facial.fbx',f'rbx/{a}_facial.fbx')
-for t in('m009_head_color','m009_head_normal','m009_opacity_color','m021_body_color','m021_body_normal','m021_head_color','m021_head_normal'):want(f'/{t}.tga',f'rbx/{t}.tga')
+for t in('m009_head_color','m009_head_normal','m009_opacity_color','f002_head_color','m021_body_color','m021_body_normal','m021_head_color','m021_head_normal'):want(f'/{t}.tga',f'rbx/{t}.tga')
 for a in('m_idle_neutral_01','m_gestic_talk_neutral_01','m_gestic_talk_relaxed_01','m_gestic_listen_neutral_01'):want(f'/{a}.max.fbx',f'an/{a}.fbx')
 for n,k in(('rough_linen','diff'),('poly_wool_herringbone','diff'),('brown_leather','albedo')):
     d=json.loads(g('https://api.polyhaven.com/files/'+n));key=[z for z in d if z.lower() in('diffuse','albedo') or 'diff' in z.lower()][0]

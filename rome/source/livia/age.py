@@ -12,7 +12,7 @@ def soft(pts,r,shape=(2048,2048)):
     for px,py in pts:
         rx,ry=r if isinstance(r,tuple) else (r,r);m=np.maximum(m,np.exp(-(((x-px)/rx)**2+((y-py)/ry)**2)**1.5))
     return m
-def run(strength=1.0,seed=3,out='tx/'):
+def run(strength=1.0,seed=3,out='tx/',grayhair=True):
     a=load('rbx/f002_head_color.tga');b=load('rbx/m018_head_color.tga');na=load('rbx/f002_head_normal.tga');nb=load('rbx/m018_head_normal.tga')
     corners=np.array([(0,0),(2047,0),(0,2047),(2047,2047),(1024,0),(0,1024),(2047,1024),(1024,2047)],float);w=RBFInterpolator(np.r_[DST,corners],np.r_[SRC,corners],kernel='thin_plate_spline',smoothing=5)
     g=np.stack(np.meshgrid(np.arange(0,2048,32),np.arange(0,2048,32)),-1).reshape(-1,2).astype(float);q=w(g).reshape(64,64,2);y,x=np.mgrid[0:2048,0:2048]/32.;mx,my=[map_coordinates(q[...,k],[y,x],order=1,mode='nearest') for k in(0,1)]
@@ -32,7 +32,7 @@ def run(strength=1.0,seed=3,out='tx/'):
         px,py=C((rng.uniform(60,740),rng.uniform(20,470)));r=rng.uniform(4,13);yy,xx=np.ogrid[-40:40,-40:40];e=np.exp(-((xx/r)**2+(yy/(r*rng.uniform(.7,1.3)))**2)**1.6)*rng.uniform(.25,.8);X,Y=int(px),int(py);sp[Y-40:Y+40,X-40:X+40]=np.maximum(sp[Y-40:Y+40,X-40:X+40],e)
     sp*=(1-hair)*np.clip(1-lips*2,0,1)*np.clip(1-eyes*2,0,1);a*=1-sp[...,None]*np.array([.16,.27,.34])
     mott=G(rng.normal(size=(2048,2048)),22);mott/=mott.std();a*=1+mott[...,None]*np.array([.010,.022,.026])*(1-hair)[...,None]
-    h=hair[...,None];l=(a@[.3,.6,.1])[...,None];a=a*(1-h)+h*np.clip((.30+2.1*l),0,.78)*np.array([1.0,.975,.93]);bh=(brows*(la<.42))[...,None]*.6;a=a*(1-bh)+bh*(l*1.25+.10)*np.array([1.02,.96,.9])
+    h=hair[...,None]*grayhair;l=(a@[.3,.6,.1])[...,None];a=a*(1-h)+h*np.clip((.30+2.1*l),0,.78)*np.array([1.0,.975,.93]);bh=(brows*(la<.42))[...,None]*.6;a=a*(1-bh)+bh*(l*1.25+.10)*np.array([1.02,.96,.9])
     n=na*2-1;m=nb*2-1;dn=np.stack([m[...,k]-G(m[...,k],26) for k in(0,1)],-1);dl=np.stack([m[...,k]-G(m[...,k],26) for k in(0,1)],-1);dn=np.stack([dn[...,k]*(1-stub)+(G(m[...,k],2.5)-G(m[...,k],26))*stub for k in(0,1)],-1)
     gx=G(band*hard,1.5,order=(0,1));gy=G(band*hard,1.5,order=(1,0));n[...,:2]+=dn*hard[...,None]*1.5*strength+np.stack([-gx,gy],-1)*2.2*strength;n[...,2]=np.sqrt(np.clip(1-(n[...,:2]**2).sum(-1),.12,1));n/=np.linalg.norm(n,axis=-1,keepdims=True)
     tan=np.array([1.0,.95,.92]);S=lambda z,f,s:Image.fromarray((np.clip(z,0,1)*255).astype('uint8')).resize((s,s),3).save(f,quality=92)

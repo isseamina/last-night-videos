@@ -34,7 +34,7 @@ Free software only: Python 3.13 with `pip install bpy==5.3.1 numpy scipy numba p
     python sim.py tunic .0155 95       # drapes the tunic
     python sim.py cloak .019 60        # drapes the cloak
     python build2.py                   # belt, scarf, sandals, bronze pin, skin weights
-    python hair.py                     # grows his hair, strand by strand
+    python smooth.py                   # soft combed-back hair, made like the beard (uses hair.py)
     python -c "import mats;mats.prep()"
     python exp.py                      # writes Cassius.glb, Cassius.blend
 
