@@ -67,7 +67,13 @@ def bun(arm,c,R,name='Bun',mat='hairs',nu=96,nv=56):
     I=np.arange(len(X)).reshape(nu+1,nv+1);F=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4);iv=np.linalg.inv(np.array(arm.matrix_world));X=np.array(X);m=bpy.data.meshes.new(name);m.from_pydata((X@iv[:3,:3].T+iv[:3,3]).tolist(),[],F.tolist());ul=m.uv_layers.new(name='UVMap')
     for l in m.loops:ul.data[l.index].uv=U[l.vertex_index]
     bm=bmesh.new();bm.from_mesh(m);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(m);bm.free();m.polygons.foreach_set('use_smooth',[True]*len(m.polygons));o=bpy.data.objects.new(name,m);bpy.context.scene.collection.objects.link(o);o.parent=arm;o.modifiers.new('arm','ARMATURE').object=arm;o.vertex_groups.new(name='Bip01 Head').add(list(range(len(m.vertices))),1,'REPLACE');m.materials.append(bpy.data.materials.get(mat) or bpy.data.materials.new(mat));c_=m.color_attributes.new('AO','FLOAT_COLOR','POINT');c_.data.foreach_set('color',[1.]*4*len(m.vertices));return o
+def bald():
+    """keep a copy of the person before hair, so the hair can be redone any time"""
+    bpy.ops.wm.open_mainfile(filepath=os.path.abspath('s2.blend'))
+    if 'Hair' not in bpy.data.objects:shutil.copy('s2.blend','s2_nohair.blend')
 if __name__=='__main__': # Cassius
+    import mats;mats.prep();bald()
+    if not os.path.exists('tx/head_painted.jpg'):shutil.copy('tx/head.jpg','tx/head_painted.jpg')
     from hair import drop
     def color(x,y):
         s=st(300,620,np.abs(x-1024.))*st(120,620,y);return np.array([.325,.278,.235])*(1-s[...,None])+np.array([.44,.405,.365])*s[...,None]

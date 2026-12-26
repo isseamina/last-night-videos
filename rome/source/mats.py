@@ -21,6 +21,7 @@ def apply():
     for m in bpy.data.materials:
         k=m.name.split('.')[0]
         if k not in T and k not in('bronze','glass'):continue
+        if k in T and not os.path.exists('tx/'+T[k][0]):continue # this person does not wear it
         m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;n.clear();b=n.new('ShaderNodeBsdfPrincipled');o=n.new('ShaderNodeOutputMaterial');l.new(b.outputs[0],o.inputs[0]);m.use_backface_culling=k in('m009_head','m021_body','m021_head')
         if k=='glass':b.inputs['Base Color'].default_value=(.02,.10,.13,1);b.inputs['Roughness'].default_value=.12;continue
         if k=='bronze':b.inputs['Base Color'].default_value=(.62,.36,.13,1);b.inputs['Metallic'].default_value=1;b.inputs['Roughness'].default_value=.36;continue
