@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sky Flag Heroes</title>
+<meta name="claude:search" content="A free 3D platform adventure game played in the browser on a phone or computer. Pick one of five cartoon heroes, jump between floating sky islands, collect coins, fight flying robots and beat the giant robot boss to raise the flag. Bright low-poly look, touch joystick or keyboard. Similar to classic 3D platformers.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head><body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="vignette"></div>
+
+<section id="hud" hidden>
+  <div id="hearts" aria-label="Health"></div>
+  <div id="coins"><i></i><b id="coinN">0</b></div>
+  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <div id="boss" hidden><span>King Robot</span><div><i id="bossHp"></i></div></div>
+  <div id="stick"><i></i></div>
+  <button id="attack" aria-label="Attack"><svg viewBox="0 0 24 24"><path d="M20 3l1 1-1 5-8.5 8.5-4-4L16 5zM6 13l5 5-1.5 1.5-1.800-1.800L4.500 21 3 19.500l3.300-3.200L4.500 14.500z"/></svg></button>
+  <button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v8H9v-8H4z"/></svg></button>
+</section>
+<div id="toast" role="status"></div>
+
+<section id="menu">
+  <h1>Sky Flag Heroes</h1>
+  <div id="loading"><div><i id="bar"></i></div><span id="loadTxt">Building the islands…</span></div>
+  <div id="pick" hidden>
+    <div id="heroes" role="group" aria-label="Choose your hero"></div>
+    <p id="blurb"></p>
+    <button id="play" class="big">Play</button>
+  </div>
+</section>
+
+<section id="panel" hidden><div>
+  <h2 id="pTitle">Paused</h2><p id="pText"></p>
+  <button id="pMain" class="big">Keep playing</button>
+  <button id="pAlt">Choose another hero</button>
+</div></section>
+<script type="module" src="game.js"></script>
+</body></html>
