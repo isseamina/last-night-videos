@@ -11,7 +11,7 @@
 ## Posing and faces
 - Bones: rig `Rig`, standard names such as `Bip01 Head`, `Bip01 R UpperArm`, `Bip01 L Hand`, plus fingers.
 - Ready animations: `idle`, `talk`, `talk2`, `listen` (30 fps). Pick any frame as a still pose. The left arm is held still in the last three because it would go through the cloak.
-- **Default face:** `Face_Default` is already on (value 1): calm, slightly warm, mouth closed. Use this one face everywhere unless told otherwise. The owner found stronger expressions and moving lips scary.
+- **Default face:** `Face_Default` is already on (value 1): completely neutral, no smile, no frown, mouth closed. Use this one face everywhere unless told otherwise. The owner wants a truly neutral look, and found strong expressions and moving lips scary.
 - Optional one-slider moods, all off, on mesh `Cassius`, 0 to 1: `Mood_Angry`, `Mood_Sad`, `Mood_Scared`, `Mood_Happy`. Set `Face_Default` to 0 when using one, and use one at a time. `Mood_Scared` opens the mouth slightly.
 - 52 single face controls (`AK_01_...` to `AK_52_...`, the ARKit set) and 15 speech mouth shapes (`AA_VI_...`).
 - The clothes follow the bones but are not live cloth. Standing poses and small gestures look right. Sitting, running or raising an arm high will need the clothes draped again.
