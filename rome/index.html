@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cassius in Rome</title>
+<meta name="claude:search" content="A realistic 3D scene of a Roman officer named Cassius standing in a street in ancient Rome, year 80, at sunset with the Colosseum behind him. You slide a finger to look around, step closer, and tap to hear him speak in subtitles with moving lips and gestures. First person story game character preview.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=EB+Garamond:wght@500&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1c18;color:#fff3df;font:500 20px/1.35 "EB Garamond",Georgia,serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0000 55%,#140a0899),linear-gradient(#0000 62%,#140a08cc)}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#2a1c18;transition:opacity .8s;padding:24px}
+#load.off{opacity:0;pointer-events:none}h1{font:600 clamp(28px,8vw,48px)/1.1 Cinzel,Georgia,serif;margin:0}
+#load i{display:block;height:6px;border-radius:3px;background:#fff3df33;overflow:hidden}#bar{display:block;height:100%;width:3%;background:#e0a24a;transition:width .3s}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:18px 16px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none}
+#say{margin:0;max-width:620px;min-height:3.1em;text-align:center;font-size:clamp(19px,5.2vw,24px);text-shadow:0 1px 3px #000,0 0 14px #000a}
+#say b{display:block;font:600 14px Cinzel,Georgia,serif;color:#f0b65c}
+.row{display:flex;gap:10px;pointer-events:auto}button{font:600 16px Cinzel,Georgia,serif;color:#2a1608;background:#eebb69;border:0;border-radius:10px;padding:14px 22px;min-height:48px;cursor:pointer}
+button.alt{background:#2a1608b3;color:#fff3df;border:1px solid #fff3df66}button:active{transform:translateY(1px)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head><body>
+<canvas id="c" aria-label="A Roman street with Cassius. Drag to look around."></canvas><div id="shade"></div>
+<div id="ui" hidden><p id="say" role="status">Slide your finger to look around.</p><div class="row"><button id="talk">Speak to him</button><button id="near" class="alt">Step closer</button></div></div>
+<div id="load"><h1>Rome, year 80</h1><i><span id="bar"></span></i><span id="msg">Lighting the street…</span></div>
+<script type="module" src="scene.js"></script></body></html>
