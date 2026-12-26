@@ -1,15 +1,40 @@
-import bpy,numpy as np,bmesh,pickle
+import bpy,numpy as np,bmesh,pickle,sys
+sys.path.insert(0,'.')
+from who import W as WHO
 from mathutils import Vector,Matrix
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.render.fps=30
 def load(f):
     s=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=f);return [o for o in bpy.data.objects if o not in s]
 pick=lambda L,t:[o for o in L if o.type==t][0]
-S=load('rbx/Sports_Male_01_facial.fbx');H=load('rbx/Male_Adult_05_facial.fbx')
+S=load(f"rbx/{WHO['body']}_facial.fbx");H=load(f"rbx/{WHO['head']}_facial.fbx")
 b0,ba=pick(S,'MESH'),pick(S,'ARMATURE');man,arm=pick(H,'MESH'),pick(H,'ARMATURE');b0.shape_key_clear()
+if WHO['sculpt']:
+    import sculpt;sculpt.sculpt(man,WHO['headcode']+'_head')
+if WHO['dropback']: # remove a ponytail: loose pieces that sit behind the head
+    b=bmesh.new();b.from_mesh(man.data);seen=set();kill=[]
+    for f0 in b.faces:
+        if f0 in seen or man.data.materials[f0.material_index].name.endswith('body'):continue
+        st=[f0];part=[];seen.add(f0)
+        while st:
+            f=st.pop();part.append(f)
+            for v in f.verts:
+                for g in v.link_faces:
+                    if g not in seen and g.material_index==f0.material_index:seen.add(g);st.append(g)
+        c=sum(((man.matrix_world@f.calc_center_median()) for f in part),Vector())/len(part);print('## part',man.data.materials[f0.material_index].name,len(part),tuple(round(x,3) for x in c))
+        if c.y>.05 and len(part)<900 or (len(part)==48 and c.z<1.42) or 'opacity' in man.data.materials[f0.material_index].name:kill+=part
+    ul=b.loops.layers.uv.active;ks=set(kill) # the part of a ponytail that is welded to the head: found by where it sits on the texture
+    for f in b.faces:
+        if f not in ks and man.data.materials[f.material_index].name.endswith('head'):
+            v=1-sum(l[ul].uv.y for l in f.loops)/len(f.loops);c=man.matrix_world@f.calc_center_median()
+            if v>.58 and c.y>.075:kill.append(f)
+    print('## ponytail faces',len(kill));bmesh.ops.delete(b,geom=kill,context='FACES');b.to_mesh(man.data);b.free()
+for o,c,k in((b0,WHO['bodycode'],'m021'),(man,WHO['headcode'],'m009')):
+    for m in o.data.materials:
+        if m.name.startswith(c+'_'):m.name=m.name.split('.')[0].replace(c+'_',k+'_')
 def cut(o,keep):
     b=bmesh.new();b.from_mesh(o.data);W=o.matrix_world
     bmesh.ops.delete(b,geom=[f for f in b.faces if not keep(o.data.materials[f.material_index].name,W@f.calc_center_median())],context='FACES');b.to_mesh(o.data);b.free()
-cut(b0,lambda n,c:not n.endswith('head') or c.z<1.53);cut(man,lambda n,c:not n.endswith('body'))
+cut(b0,lambda n,c:not n.endswith('head') or c.z<WHO['cut']);cut(man,lambda n,c:not n.endswith('body'))
 bpy.ops.object.select_all(action='DESELECT');b0.select_set(True);man.select_set(True);bpy.context.view_layer.objects.active=man;bpy.ops.object.join();bpy.data.objects.remove(ba)
 man.name='Cassius';arm.name='Rig'
 for o in(man,arm):o.animation_data_clear()
@@ -22,7 +47,7 @@ CUT={'idle':(1,351),'talk':(20,440),'talk2':(20,420),'listen':(20,320)}
 rl={b.name:((b.parent.bone.matrix_local.inverted()@b.bone.matrix_local) if b.parent else b.bone.matrix_local.copy()).inverted() for b in arm.pose.bones}
 awi=arm.matrix_world.inverted();arm.animation_data_create()
 for n,f in ACTS.items():
-    A=load(f'an/{f}.fbx');aa=pick(A,'ARMATURE');lo,hi=CUT[n];fs=list(range(lo,hi+1,2));B=[b for b in arm.pose.bones if b.name in aa.pose.bones];D={b.name:[] for b in B};Lc=[]
+    A=load(f"an/{WHO['sex']}{f[1:]}.fbx");aa=pick(A,'ARMATURE');lo,hi=CUT[n];fs=list(range(lo,hi+1,2));B=[b for b in arm.pose.bones if b.name in aa.pose.bones];D={b.name:[] for b in B};Lc=[]
     for q in fs:
         sc.frame_set(q);M={b.name:awi@aa.matrix_world@aa.pose.bones[b.name].matrix for b in B}
         for b in B:

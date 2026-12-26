@@ -2,7 +2,7 @@ import bpy,bmesh,pickle,numpy as np,math,os,time
 from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
 from scipy.spatial import cKDTree,ConvexHull
-T0=time.time();log=lambda *a:print('##',round(time.time()-T0,1),*a,flush=True)
+import sys;sys.path.insert(0,'.');from who import W as WHO;BZ=WHO['belt'];T0=time.time();log=lambda *a:print('##',round(time.time()-T0,1),*a,flush=True)
 D=os.getcwd()+'/'
 bpy.ops.wm.open_mainfile(filepath=D+'s0.blend');sc=bpy.context.scene;man=bpy.data.objects['Cassius'];arm=bpy.data.objects['Rig'];arm.animation_data.action=None
 for b in arm.pose.bones:b.matrix_basis=Matrix()
@@ -39,7 +39,7 @@ arms=fam(sw,('Forearm','Hand','Finger','UpperArm'));head=fam(sw,('Head','Eye','J
 # ---- tunic
 x=tu['x'].copy();F=tu['F'].copy();W=tu['W'];rep=np.arange(len(x));rep[W[:,1]]=W[:,0];Fw=rep[F]
 used=np.unique(Fw);ix=-np.ones(len(x),int);ix[used]=np.arange(len(used));x2=x[used];F2=ix[Fw]
-side=fam(sw,('UpperArm',));m=(fam(sw,('Forearm','Hand','Finger'))<.3)&(head<.3)&(sp[:,2]>.5)&~((side>.5)&(sp[:,2]<1.2))
+side=fam(sw,('UpperArm',));m=(fam(sw,('Forearm','Hand','Finger'))<.3)&(head<.3)&(sp[:,2]>.5)&~((side>.5)&(sp[:,2]<WHO['sidez']))
 E_=grid_edges(F2);cn=np.bincount(E_.ravel(),minlength=len(x2))[:,None];sl=np.clip((np.abs(x2[:,0])-.19)/.05,0,1)[:,None]*np.clip((x2[:,2]-1.05)/.08,0,1)[:,None]
 for _ in range(22):
     a_=np.zeros_like(x2);np.add.at(a_,E_[:,0],x2[E_[:,1]]);np.add.at(a_,E_[:,1],x2[E_[:,0]]);x2=x2+sl*.5*(a_/cn-x2)
@@ -49,23 +49,27 @@ make('Tunic',x2,F2,tu['uv'][used]*3.2,['linen','clavi'],tu['mat'],mask=m,it=40)
 x=cl['x'].copy();F=cl['F'];uv=cl['uv'];br=cl['brooch'];NAp=len(np.unique(uv[:,0]));n1=len(x)//NAp;g=x.reshape(n1,NAp,3);dv=np.gradient(g,axis=0);du=np.gradient(g,axis=1);nn=np.cross(dv,du);nn/=np.linalg.norm(nn,axis=2,keepdims=True)+1e-9
 if (nn[...,:2]*(g[...,:2])).sum()<0:nn=-nn
 d=np.linalg.norm(x-br,axis=1).reshape(n1,NAp);uu=uv[:,0].reshape(n1,NAp)/2.2;arc=uv[:,1].reshape(n1,NAp);edge=np.clip((arc-arc[0])/.05,0,1)
-for sgn,u0,c0,N,am in((1,0,1.5,15,.011),(-1,1,1.7,13,.010)):
+for sgn,u0,c0,N,am in(() if WHO['shawl'] else ((1,0,1.5,15,.011),(-1,1,1.7,13,.010))):
     dx=np.abs(uu-u0)*c0;an=np.arctan2(arc-.07,dx+.02);rid=np.abs(np.sin(an*N/2+.6*np.sin(an*3)));rid=1-rid**.7;fall=np.clip((d-.02)/.09,0,1)*np.exp(-(d/.42)**2);g+=nn*(am*(rid-.3)*fall*edge)[...,None]
 x=g.reshape(-1,3)
-m=(arms<.25)&(head<.3)&(sp[:,2]>1.12);make('Cloak',x,F,uv*3,['wool'],mask=m,it=60)
+m=(arms<.25)&(head<.3)&(sp[:,2]>1.12);cm=None
+if WHO['shawl']:
+    cf=F.mean(1).astype(int);rw=F[:,0]//NAp;cc=F[:,0]%NAp;e=np.minimum(cc,NAp-2-cc);r_=n1-2-rw;cm=((r_>=1)&(r_<=3))|((e>=1)&(e<=2)&(r_>=1))
+make('Cloak',x,F,uv*3,['wool','border'],cm,mask=m,it=60)
 # ---- scarf (focale)
-th=np.linspace(0,2*np.pi,97)[:-1];ph=np.linspace(0,2*np.pi,25)[:-1];band=sp[(np.abs(sp[:,2]-1.535)<.02)&(arms<.1)];c=band[:,:2].mean(0);h=ConvexHull(band[:,:2]-c);dr=np.stack([np.cos(th),np.sin(th)],1);den=dr@h.equations[:,:2].T;Rn=np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1)
+if WHO['scarf']:exec('''th=np.linspace(0,2*np.pi,97)[:-1];ph=np.linspace(0,2*np.pi,25)[:-1];band=sp[(np.abs(sp[:,2]-1.535)<.02)&(arms<.1)];c=band[:,:2].mean(0);h=ConvexHull(band[:,:2]-c);dr=np.stack([np.cos(th),np.sin(th)],1);den=dr@h.equations[:,:2].T;Rn=np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1)
 Tt,Pp=np.meshgrid(th,ph,indexing='ij');fr=-np.sin(Tt);w_=3*Pp+2*Tt+1.3*np.sin(2*Tt)+.5*np.sin(5*Tt);rid=.012*(np.abs(np.sin(w_*.5+.4))**.8-.55)+.004*np.sin(5*Pp-3*Tt);a=.017+.006*np.clip(fr,0,1)+rid;hh=.030+.008*np.clip(fr,0,1)+rid
 Rr=Rn[:,None]+.017+.012*np.clip(fr,0,1)+a*np.cos(Pp);z=1.523-.022*np.clip(fr,-.6,1)+hh*np.sin(Pp);x=np.stack([c[0]+Rr*np.cos(Tt),c[1]+Rr*np.sin(Tt),z],-1).reshape(-1,3);I=np.arange(len(x)).reshape(96,24)
 q=lambda I:np.stack([I,np.roll(I,-1,0),np.roll(np.roll(I,-1,0),-1,1),np.roll(I,-1,1)],-1).reshape(-1,4)
-make('Scarf',x,q(I),np.stack([Tt.ravel()*.6,Pp.ravel()*.12*3],1),['scarf'],mask=(arms<.1)&(head<.6)&(sp[:,2]>1.42),it=10)
+make('Scarf',x,q(I),np.stack([Tt.ravel()*.6,Pp.ravel()*.12*3],1),['scarf'],mask=(arms<.1)&(head<.6)&(sp[:,2]>1.42),it=10)''')
 # ---- belt, buckle, hanging strap, brooch
-tx=POSED['Tunic'];zc=1.005;K=[];th=np.linspace(0,2*np.pi,129)[:-1];dr=np.stack([np.cos(th),np.sin(th)],1)
+q=lambda I:np.stack([I,np.roll(I,-1,0),np.roll(np.roll(I,-1,0),-1,1),np.roll(I,-1,1)],-1).reshape(-1,4)
+tx=POSED['Tunic'];zc=BZ+.005;K=[];th=np.linspace(0,2*np.pi,129)[:-1];dr=np.stack([np.cos(th),np.sin(th)],1)
 p=tx[np.abs(tx[:,2]-zc)<.016][:,:2];p=p[np.linalg.norm(p,axis=1)<.5];h=ConvexHull(p);den=dr@h.equations[:,:2].T;Rb=np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1)
 pr=[(-.024,.0),(-.023,.006),(-.018,.0075),(0,.0085),(.018,.0075),(.023,.006),(.024,.0)];x=np.array([[(Rb[i]+o)*dr[i,0],(Rb[i]+o)*dr[i,1],zc+dz] for i in range(128) for dz,o in pr]);I=np.arange(len(x)).reshape(128,7)
 Fb=np.stack([I[:,:-1],np.roll(I,-1,0)[:,:-1],np.roll(I,-1,0)[:,1:],I[:,1:]],-1).reshape(-1,4);cum=np.linspace(0,1.05,128)
-torso=(arms<.05)&(sp[:,2]>.85)&(sp[:,2]<1.15)
-make('Belt',x,Fb,np.array([[cum[i]*4,k*.03*4/6*5] for i in range(128) for k in range(7)]),['leather'],mask=torso,it=30)
+torso=(arms<.05)&(sp[:,2]>BZ-.15)&(sp[:,2]<BZ+.15)
+make('Belt',x,Fb,np.array([[cum[i]*4,k*.03*4/6*5] for i in range(128) for k in range(7)]),['leather' if WHO['buckle'] else 'border'],mask=torso,it=30)
 def boxgrid(fn,nu,nv):
     x=np.array([fn(i/nu,j/nv) for i in range(nu+1) for j in range(nv+1)]);I=np.arange(len(x)).reshape(nu+1,nv+1);return x,np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4)
 yf=-(Rb[96]+.0085)
@@ -76,15 +80,28 @@ def torus(c,ax,ay,R1,R2,rr,name,mask,nu=40,nv=10,wob=0):
         o=c+ax*R1*e(ct)+ay*R2*e(st);rd=ax*ct+ay*st
         for j in range(nv):p_=2*np.pi*j/nv;x.append(o+rd*rr*np.cos(p_)+az*rr*np.sin(p_))
     I=np.arange(nu*nv).reshape(nu,nv);make(name,np.array(x),q(I),np.zeros((nu*nv,2)),['bronze'],mask=mask,it=30)
-torus((.0,yf-.002,zc),(1,0,0),(0,0,1),.026,.029,.0045,'Buckle',torso,wob=1)
+if WHO['buckle']:torus((.0,yf-.002,zc),(1,0,0),(0,0,1),.026,.029,.0045,'Buckle',torso,wob=1)
 def strap(u,v):
     zz=zc-.02-.20*u;b=tx[(np.abs(tx[:,2]-zz)<.02)&(np.abs(tx[:,0]-.045)<.02)&(tx[:,1]<0)];return(.045+(v-.5)*.030*(1 if u<.93 else 1-.8*(u-.93)/.07),min(b[:,1].min()-.007,yf-.001 if u<.15 else 9),zz)
-x,Fs=boxgrid(strap,16,3);y=x[:,1].reshape(17,4)[:,0];y=np.convolve(np.pad(y,3,mode='edge'),np.ones(7)/7,'valid');x[:,1]=np.repeat(y,4)-.002
-make('Strap',x,Fs,np.stack([x[:,0]*4,x[:,2]*4],1),['leather'],mask=(arms<.05)&(sp[:,2]>.8)&(sp[:,2]<1.1),it=30)
-cp=POSED['Cloak'];ti=BVHTree.FromPolygons(cp.tolist(),[list(map(int,q_)) for q_ in cl['F']]);hit=ti.ray_cast(Vector((-.128,-.075,1.75)),Vector((0,0,-1)));bp0=np.array(hit[0]);nb=np.array(hit[1]);nb=nb*np.sign(nb[2]);nb=nb*.7+np.array([-.2,-.6,.3]);nb/=np.linalg.norm(nb);log('pin',bp0,nb);ax=np.cross(nb,[0,0,1]);ax/=np.linalg.norm(ax);ay=np.cross(nb,ax);shm=(arms<.4)&(sp[:,2]>1.4)&(sp[:,0]<-.08)
+if WHO['buckle']:exec('''x,Fs=boxgrid(strap,16,3);y=x[:,1].reshape(17,4)[:,0];y=np.convolve(np.pad(y,3,mode='edge'),np.ones(7)/7,'valid');x[:,1]=np.repeat(y,4)-.002
+make('Strap',x,Fs,np.stack([x[:,0]*4,x[:,2]*4],1),['leather'],mask=(arms<.05)&(sp[:,2]>.8)&(sp[:,2]<1.1),it=30)''')
+cp=POSED['Cloak'];ti=BVHTree.FromPolygons(cp.tolist(),[list(map(int,q_)) for q_ in cl['F']]);
+if WHO['pin']:exec('''hit=ti.ray_cast(Vector((-.128,-.075,1.75)),Vector((0,0,-1)));bp0=np.array(hit[0]);nb=np.array(hit[1]);nb=nb*np.sign(nb[2]);nb=nb*.7+np.array([-.2,-.6,.3]);nb/=np.linalg.norm(nb);log('pin',bp0,nb);ax=np.cross(nb,[0,0,1]);ax/=np.linalg.norm(ax);ay=np.cross(nb,ax);shm=(arms<.4)&(sp[:,2]>1.4)&(sp[:,0]<-.08)
 bp=bp0+nb*.007
 torus(bp,ax,ay,.027,.027,.005,'Brooch',shm)
-x=np.array([bp+nb*(.012*np.cos(k/5*np.pi/2))+(ax*np.cos(t)+ay*np.sin(t))*.0225*np.sin(k/5*np.pi/2) for k in range(6) for t in np.linspace(0,2*np.pi,25)[:-1]]);I=np.arange(len(x)).reshape(6,24);make('BroochDome',x,np.stack([I[:-1],I[1:],np.roll(I,-1,1)[1:],np.roll(I,-1,1)[:-1]],-1).reshape(-1,4),np.zeros((len(x),2)),['bronze'],mask=shm,it=30)
+x=np.array([bp+nb*(.012*np.cos(k/5*np.pi/2))+(ax*np.cos(t)+ay*np.sin(t))*.0225*np.sin(k/5*np.pi/2) for k in range(6) for t in np.linspace(0,2*np.pi,25)[:-1]]);I=np.arange(len(x)).reshape(6,24);make('BroochDome',x,np.stack([I[:-1],I[1:],np.roll(I,-1,1)[1:],np.roll(I,-1,1)[:-1]],-1).reshape(-1,4),np.zeros((len(x),2)),['bronze'],mask=shm,it=30)''')
+if WHO['beads']: # glass and gold beads lying on the collarbones
+    bt=BVHTree.FromPolygons(P.tolist(),tri.tolist());tt=BVHTree.FromPolygons(POSED['Tunic'].tolist(),[list(map(int,q_)) for q_ in F2]);X_=[];F_=[];M_=[];U_=[];n0=0;pts=[]
+    for t in np.linspace(0,2*np.pi,400)[:-1]:
+        ct,st=np.cos(t),np.sin(t);fr=max(0,-st);z=1.468-.052*fr**1.5+.02*max(0,st);h=bt.ray_cast(Vector((ct*.35,st*.35+.0,z)),Vector((-ct,-st,0)))
+        h2=tt.ray_cast(Vector((ct*.35,st*.35,z)),Vector((-ct,-st,0)))
+        if h2[0] and h[0] and h2[3]<h[3] and st<-.3:h=h2
+        if h[0]:pts.append(np.array(h[0])+np.array(h[1])*np.sign(np.array(h[1])@[ct,st,0])*.006)
+    pts=np.array(pts);k5=np.ones(9)/9;pts=np.stack([np.convolve(np.r_[pts[-4:,k],pts[:,k],pts[:4,k]],k5,'valid') for k in range(3)],1);L_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[pts,pts[:1]],axis=0),axis=1))];s_=0;i=0;c2=np.r_[pts,pts[:1]]
+    while s_<L_[-1]-.004:
+        r_=.0062 if i%4==0 else .0042;s_+=r_;ce=np.array([np.interp(s_,L_,c2[:,k]) for k in range(3)]);s_+=r_*1.02
+        th_=np.linspace(0,2*np.pi,11)[:-1];ph_=np.linspace(.15,np.pi-.15,6);v=np.array([ce+r_*np.array([np.sin(p)*np.cos(t),np.sin(p)*np.sin(t),np.cos(p)]) for p in ph_ for t in th_]);I=np.arange(60).reshape(6,10)+n0;X_.append(v);f_=np.stack([I[:-1],np.roll(I,-1,1)[:-1],np.roll(I,-1,1)[1:],I[1:]],-1).reshape(-1,4);F_.append(f_);M_+=[0 if i%4==0 else 1]*len(f_);n0+=60;i+=1
+    x=np.concatenate(X_);make('Necklace',x,np.concatenate(F_),np.zeros((len(x),2)),['bronze','glass'],M_,mask=(arms<.05)&(head<.4)&(sp[:,2]>1.36),it=4)
 log('garments')
 # ---- sandals cut from the shape of his own feet
 mw=np.array(man.matrix_world);bmw=man.matrix_world
@@ -128,19 +145,29 @@ straps('L');straps('R');log('sandals')
 t_o=bpy.data.objects['Tunic'];tp=POSED['Tunic'];cF=cl['F'];NC=NAp;rows=np.arange(len(cp))//NC;cols=np.arange(len(cp))%NC;ins=(rows>=2)&(rows<n1-4)&(cols>=2)&(cols<NC-2);b=bmesh.new();b.from_mesh(t_o.data);b.verts.ensure_lookup_table();ds=[]
 for fc in b.faces:
     p=np.mean([tp[v.index] for v in fc.verts],0);dx=np.array([p[0],p[1]-.0,0.]);dx/=np.linalg.norm(dx)+1e-9
-    if p[2]>1.40:dx=dx*.5+np.array([0,0,.8]);dx/=np.linalg.norm(dx)
+    if p[2]>WHO['necktop']-.145:dx=dx*.5+np.array([0,0,.8]);dx/=np.linalg.norm(dx)
     sd=np.array([-dx[1],dx[0],0.]);cov=True # must stay covered from every side a viewer could stand
     for e_ in(dx,dx+.9*sd,dx-.9*sd,dx+np.array([0,0,-.6]),dx+np.array([0,0,.6])):
         e_=e_/np.linalg.norm(e_);h=ti.ray_cast(Vector(p-dx*.035),Vector(e_),.45)
         if h[0] is None or not ins[cF[h[2]]].all():cov=False;break
     if cov:ds.append(fc)
 print('## hidden tunic faces',len(ds),'of',len(b.faces));bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(t_o.data);b.free()
+if WHO['shawl']: # same for the belt
+    bo=bpy.data.objects['Belt'];bx=POSED['Belt'];b=bmesh.new();b.from_mesh(bo.data);ds=[]
+    for fc in b.faces:
+        p=np.mean([bx[v.index] for v in fc.verts],0);dx=np.array([p[0],p[1],0.]);dx/=np.linalg.norm(dx);sd=np.array([-dx[1],dx[0],0.]);cov=True
+        for e_ in(dx,dx+.9*sd,dx-.9*sd,dx+np.array([0,0,-.6])):
+            e_=e_/np.linalg.norm(e_);h=ti.ray_cast(Vector(p-dx*.035),Vector(e_),.45)
+            if h[0] is None or not ins[cF[h[2]]].all():cov=False;break
+        if cov:ds.append(fc)
+    bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(bo.data);b.free()
 # ---- remove skin that is always covered
 b=bmesh.new();b.from_mesh(man.data);tw=lambda i,k:sum(wt[i,j] for j,bn in enumerate(bones) if any(q_ in bn for q_ in k));ds=[]
 for fc in b.faces:
     if not man.data.materials[fc.material_index].name.startswith('m021'):continue
     z=np.mean([P[v.index][2] for v in fc.verts]);c=np.mean([tw(v.index,('Spine','Pelvis','Thigh','Clavicle')) for v in fc.verts])
-    if c>.75 and .66<z<1.455:ds.append(fc)
+    lu=b.loops.layers.uv.active;uu_=sum(l[lu].uv.x for l in fc.loops)/len(fc.loops);vv_=1-sum(l[lu].uv.y for l in fc.loops)/len(fc.loops);suit=WHO['body']=='Sports_Female_01' and man.data.materials[fc.material_index].name.startswith('m021_body') and .27<uu_<.73 and vv_>.755 # swimsuit of the base body
+    if suit or (c>.75 and WHO['skin'][0]<z<WHO['skin'][1]):ds.append(fc)
 bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(man.data);b.free();man.data.polygons.foreach_set('use_smooth',[True]*len(man.data.polygons))
 # shape keys worth keeping for blinking, talking and mood
 KEEP=('AK_09_EyeBlinkLeft','AK_10_EyeBlinkRight','AK_25_JawOpen','AK_01_BrowDownLeft','AK_02_BrowDownRight','AK_03_BrowInnerUp','AK_44_MouthSmileLeft','AK_45_MouthSmileRight','AK_19_EyeSquintLeft','AK_20_EyeSquintRight');kb=man.data.shape_keys.key_blocks;log([k.name for k in kb if k.name.startswith(('AK','AA'))])

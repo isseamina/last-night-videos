@@ -34,13 +34,14 @@ Free software only: Python 3.13 with `pip install bpy==5.3.1 numpy scipy numba p
     python sim.py tunic .0155 95       # drapes the tunic
     python sim.py cloak .019 60        # drapes the cloak
     python build2.py                   # belt, scarf, sandals, bronze pin, skin weights
+    python hair.py                     # grows his hair, strand by strand
     python -c "import mats;mats.prep()"
     python exp.py                      # writes Cassius.glb, Cassius.blend
 
 `opt.mjs` (Node, `npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions sharp meshoptimizer`) makes the small phone version. It is only needed for live 3D.
 
 ## Making a different person
-Only Cassius has been made this way so far. The steps below follow from how the scripts work, but no woman, old man or young man has been tested.
+Cassius and Livia have been made this way. Livia (`people/livia`, scripts in `source/livia`) is the example to copy for women and for aging a face. Settings for each person now live in a `person.json` file, read by `who.py`, so steps 3 and 5 below are done there.
 
 1. Choose a base person. `source/tree.txt` lists every file in Microsoft Rocketbox: over 100 adults, men and women, of different ages and looks. Each folder has a `..._facial.fbx` with the same skeleton and face controls. Look at the `..._head_color.tga` textures to see the faces. Good starts: `Female_Adult_01` to `17` for women, `Male_Adult_01` to `21` for men.
 2. In `fetch.py`, change the two avatar names and the texture codes (each avatar has its own code, such as `m009`).

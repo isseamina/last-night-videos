@@ -6,7 +6,7 @@ sc.frame_set(60)
 sys.path.insert(0,'.');import mats;mats.apply()
 ar=bpy.data.objects['Rig'];A_=os.environ.get('ACT','idle');ar.animation_data.action=bpy.data.actions[A_];ar.animation_data.action_slot=bpy.data.actions[A_].slots[0];sc.frame_set(int(os.environ.get('FR','60')))
 if os.environ.get('MOOD'):
-    kb=bpy.data.objects['Cassius'].data.shape_keys.key_blocks;kb['Face_Default'].value=0;kb['Mood_'+os.environ['MOOD']].value=1
+    kb=[o for o in bpy.data.objects if o.type=='MESH' and o.data.shape_keys][0].data.shape_keys.key_blocks;kb['Face_Default'].value=0;kb['Mood_'+os.environ['MOOD']].value=1
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.35,.42,.55,1);w.node_tree.nodes['Background'].inputs[1].default_value=.6
 def area(loc,e,s,c):
     d=bpy.data.lights.new('a','AREA');d.energy=e;d.size=s;d.color=c;o=bpy.data.objects.new('a',d);sc.collection.objects.link(o);o.location=loc;o.rotation_euler=(Vector((0,0,1.2))-Vector(loc)).to_track_quat('-Z','Y').to_euler()

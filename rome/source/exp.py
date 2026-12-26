@@ -12,15 +12,17 @@ for n in('talk','talk2','listen'):
             f.update()
 for m in bpy.data.materials:
     k=m.name.split('.')[0]
-    if k not in T and k!='bronze':continue
+    if k not in T and k not in('bronze','glass'):continue
     m.use_nodes=True;N=m.node_tree.nodes;l=m.node_tree.links;N.clear();b=N.new('ShaderNodeBsdfPrincipled');o=N.new('ShaderNodeOutputMaterial');l.new(b.outputs[0],o.inputs[0])
+    if k=='glass':b.inputs['Base Color'].default_value=(.02,.10,.13,1);b.inputs['Roughness'].default_value=.12;continue
     if k=='bronze':b.inputs['Base Color'].default_value=(.62,.36,.13,1);b.inputs['Metallic'].default_value=1;b.inputs['Roughness'].default_value=.36;continue
     c,nm,r,s=T[k];t=N.new('ShaderNodeTexImage');t.image=bpy.data.images.load(os.path.abspath('tx/'+c),check_existing=True);l.new(t.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=r;b.inputs['Metallic'].default_value=0
+    if k=='hairs':b.inputs['Specular IOR Level'].default_value=.25;l.new(t.outputs[0],b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value=.16
     if k=='m009_opacity':l.new(t.outputs[1],b.inputs['Alpha'])
     if nm:
         q=N.new('ShaderNodeTexImage');q.image=bpy.data.images.load(os.path.abspath('tx/'+nm),check_existing=True);q.image.colorspace_settings.name='Non-Color';z=N.new('ShaderNodeNormalMap');z.inputs[0].default_value=s;l.new(q.outputs[0],z.inputs[1]);l.new(z.outputs[0],b.inputs['Normal'])
 # ready-made moods: one slider each, mixed from the single face controls
-man=bpy.data.objects['Cassius'];kb=man.data.shape_keys.key_blocks;both=lambda n,v:{k.name:v for k in kb if k.name.startswith('AK_') and n in k.name}
+from who import W as WHO;man=bpy.data.objects['Cassius'];man.name=WHO['name'];kb=man.data.shape_keys.key_blocks;both=lambda n,v:{k.name:v for k in kb if k.name.startswith('AK_') and n in k.name}
 MOODS={'Face_Default':{**both('EyeBlink',.12),**both('BrowInnerUp',.15),**both('BrowOuterUp',.1)},
 'Mood_Angry':{**both('BrowDown',1),**both('EyeSquint',.45),**both('NoseSneer',.5),**both('MouthPress',.5),**both('MouthFrown',.45)},
 'Mood_Sad':{**both('BrowInnerUp',1),**both('MouthFrown',.8),**both('MouthShrugLower',.35),**both('EyeBlink',.22),**both('EyeLookDown',.25)},
@@ -34,11 +36,11 @@ for k in list(kb)[1:]:k.value=0;k.slider_max=1
 kb['Face_Default'].value=1 # his normal face: neutral, no smile, mouth closed
 for im in list(bpy.data.images): # drop links to original textures that are not used
     if im.source=='FILE' and not os.path.exists(bpy.path.abspath(im.filepath)):bpy.data.images.remove(im)
-bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('Cassius.blend'))
+bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(WHO['name']+'.blend'))
 arm.animation_data.action=None
 def out(f):
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(f),export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_vertex_color='NAME',export_vertex_color_name='AO',export_morph_normal=False,export_image_format='AUTO',export_force_sampling=False,export_optimize_animation_size=True,export_yup=True);print('##',f,round(os.path.getsize(f)/1e6,1),'MB')
-out('Cassius.glb') # everything
+out(WHO['name']+'.glb') # everything
 LIGHT=('EyeBlink','JawOpen','BrowDown','BrowInnerUp','EyeSquint') # smaller one for the web scene
 for k in list(kb)[1:]:
     if k.name.startswith('AK_') and not any(z in k.name for z in LIGHT):man.shape_key_remove(k)
