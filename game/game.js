@@ -17,7 +17,7 @@ const HEROES = {
   Knight:       { name: 'Knight',  hp: 5, speed: 7.2, dmg: 2,   range: 3.1, arc: 1.4, cool: 0.45, clip: '1H_Melee_Attack_Slice_Horizontal', rate: 2.0, tint: 0xffffff, gear: ['1H_Sword', 'Badge_Shield'], blurb: 'Balanced. Fast sword swings and plenty of health.' },
   Barbarian:    { name: 'Barbarian', hp: 6, speed: 6.7, dmg: 3.4, range: 3.8, arc: 9, cool: 0.8, clip: '2H_Melee_Attack_Slice', rate: 1.7, spin: 1, tint: 0xffb03a, gear: ['2H_Axe'], blurb: 'Toughest hero. A huge spinning axe hits everyone around you.' },
   Mage:         { name: 'Mage',    hp: 4, speed: 7.2, dmg: 2.2, shot: 'magic', cool: 0.55, clip: 'Spellcast_Shoot', rate: 1.9, tint: 0xc36bff, gear: ['2H_Staff', 'Spellbook'], blurb: 'Fires magic from far away. Keep your distance!' },
-  Rogue:        { name: 'Rogue',   hp: 4, speed: 8.6, dmg: 1.4, range: 2.8, arc: 1.3, cool: 0.26, clip: '1H_Melee_Attack_Slice_Diagonal', rate: 3.2, tint: 0x8dffb0, gear: ['Knife', 'Knife_Offhand'], blurb: 'The fastest hero. Quick knives and quick feet.' },
+  Rogue:        { name: 'Rogue',   hp: 4, speed: 8.6, dmg: 1.4, range: 3.0, arc: 1.3, cool: 0.26, clip: '1H_Melee_Attack_Slice_Diagonal', rate: 3.2, tint: 0x8dffb0, gear: ['Knife', 'Knife_Offhand'], blurb: 'The fastest hero. Quick knives and quick feet.' },
   Rogue_Hooded: { name: 'Ranger',  hp: 4, speed: 7.8, dmg: 1.5, shot: 'bolt', cool: 0.36, clip: 'Throw', rate: 3.2, tint: 0xfff0a0, gear: ['1H_Crossbow'], blurb: 'Rapid crossbow shots from a safe distance.' },
 };
 
@@ -221,9 +221,15 @@ function dropHeart(x, y, z) { const m = new THREE.Mesh(heartGeo, heartMat); m.po
 
 // ---------- Hero: legs and upper body animate separately, so you can run and attack ----------
 const loader = new GLTFLoader(), heroCache = {};
+// Models are stored as text modules (see tools/pack.mjs) so they load on any host.
+async function loadModel(name) {
+  const text = atob((await import(`./assets/${name}.js`)).default), bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return loader.parseAsync(bytes.buffer, '');
+}
 const UPPER = /^(spine|chest|head|upperarm|lowerarm|wrist|hand|elbow)/i;
 function loadHero(id) {
-  return heroCache[id] ??= loader.loadAsync(`assets/${id}.glb`).then(g => {
+  return heroCache[id] ??= loadModel(id).then(g => {
     const def = HEROES[id], model = g.scene, mixer = new THREE.AnimationMixer(model), act = { up: {}, low: {} };
     const gear = new Set(def.gear);
     model.traverse(o => {
@@ -537,7 +543,7 @@ function frame(now) {
 async function boot() {
   self.createImageBitmap = undefined; // makes the loader use plain <img>, which works in every browser frame
   let part = { w: 0, h: 0 }; const bar = () => $('bar').style.width = 4 + (part.w + part.h) * 48 + '%';
-  const file = await loader.loadAsync('assets/world.glb', e => { part.w = min(1, e.loaded / 9e5); bar(); });
+  const file = await loadModel('world'); part.w = 1; bar();
   file.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.metalness = 0; o.material.roughness = 0.85; } });
   for (const c of [...file.scene.children]) { const n = c.name.replace(/^prop:?/, ''); c.position.set(0, 0, 0); props[n] = c; }
   buildWorld();
