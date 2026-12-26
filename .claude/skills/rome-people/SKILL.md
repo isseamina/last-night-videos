@@ -10,7 +10,8 @@ The owner approved this look. Match it for every person. Compare new people side
 - **Hair is soft and smooth, like Cassius's beard and eyebrows.** It is painted from a real hair photo onto a smooth, full shape that lies on the head (`rome/source/smooth.py`).
 - **Hairline:** fades softly into bare skin. No hard line, no wig edge.
 - **Hair color:** soft and natural, and it goes with the beard and eyebrows. Never flat black.
-- **Men's short hair:** combed back on top with a barber's fade at the sides, close at the ears, so the head looks slim and not long or wide.
+- **Men's short hair:** combed back on top with a barber's fade **at the sides only**, close at the ears, so the head looks slim and not long or wide. The back keeps full short hair down to a soft neckline.
+- **Back of the head:** round, with a natural curve into the neck. Never flat, boxy or bald.
 - **Women's pulled-back hair:** smooth, with a neat round bun, like Livia.
 - **Face:** one neutral default face. Mouth closed. No smile, frown, stare or talking mouth.
 - **Skin:** real skin detail, with wrinkles and spots that fit the age.
@@ -20,20 +21,21 @@ The owner approved this look. Match it for every person. Compare new people side
 ## Already rejected
 - Separate hair strands (`hair.py` `grow()`): "too pointy", "spiky", "scary".
 - Black hair that does not match the beard.
+- A fade that goes around the back, and a flat, square back of the head.
 - A slight smile, moving lips, or a constant frown or squint.
 
 ## How to make the hair
 All in `rome/source/smooth.py`. Its last block is Cassius; `rome/source/livia/hair_livia.py` is Livia.
 1. `bald()` keeps a copy of the person before hair, so hair can be redone alone.
-2. `paint(...)` recolors the photo hair and cleans the skin at the edge. `color` sets the hair color, `soft` softens the hairline, `fade` lets skin through at the sides, `back` hides the join behind the head.
+2. `paint(...)` recolors the photo hair and cleans the skin at the edge. `color` sets the hair color, `soft` softens the hairline, `fade` lets skin through at the sides, `back` keeps the hair full behind.
 3. `shell(...)` makes the smooth shape. `thick` is the height of the hair in meters: about .008 on top, near 0 at the sides.
-4. `slim(...)` narrows the head slightly above the ears. `bun(...)` adds a bun.
+4. `slim(...)` narrows the head slightly above the ears. `skull(...)` rounds the back of the head (the free base heads are flat there). `bun(...)` adds a bun.
 A combed-back hair photo that works on any head: `f002_head_color.tga`. All Rocketbox heads share one picture layout, so hair and wrinkles can move between people.
 
 ## Steps for a person
 Follow `rome/handoff/INSTRUCTIONS.md` (full build, licenses) and `rome/source/livia/README.md` (example with `person.json`). Use only free sources whose license allows use in a game, and note each one.
 
-Before showing a person, render and look at: face front, face at an angle, side, back, and full body. Check the hairline, the back of the head, the waist, and that clothes do not cut through the body.
+Before showing a person, render and look at (`back.py` views `k` back, `p` side, `q` back at an angle): face front, face at an angle, side, back, and full body. Check the hairline, the back of the head, the waist, and that clothes do not cut through the body.
 
 Deliver for each person: `.glb` with pictures inside, `.blend`, and a preview picture. Send 3 or 4 people per zip.
 
