@@ -15,14 +15,16 @@ def prep():
         a=np.asarray(Image.open(src).convert('L').resize((1024,1024))).astype(float)/255;a=1+(a/a.mean()-1)*con;S(np.clip(a[...,None]*np.array(col),0,1),out,1024)
     tint('tx/rough_linen_diff.jpg','tx/c_linen.jpg',(.80,.72,.58),1.1);tint('tx/rough_linen_diff.jpg','tx/c_clavi.jpg',(.42,.10,.10),1.1);tint('tx/poly_wool_herringbone_diff.jpg','tx/c_wool.jpg',(.37,.055,.04),.9);tint('tx/rough_linen_diff.jpg','tx/c_scarf.jpg',(.50,.42,.29),1.1);tint('tx/brown_leather_albedo.jpg','tx/c_leather.jpg',(.30,.17,.095),1)
     for n in('rough_linen','poly_wool_herringbone','brown_leather'):Image.open(f'tx/{n}_nor_gl.jpg').resize((1024,1024)).save(f'tx/n_{n}.jpg',quality=85)
+PLAIN={'clay':((.42,.17,.075,1),.62,0),'wick':((.03,.02,.015,1),.9,0),'flame':((1,.50,.12,1),.5,4)}
 T={'hair_soft':('head.jpg','head_n.jpg',.88,.8),'border':('c_border.jpg','n_rough_linen.jpg',.8,1.2),'hairs':('hairs.png',None,.8,0),'m009_head':('head.jpg','head_n.jpg',.6,.9),'m021_body':('body.jpg','body_n.jpg',.55,.9),'m021_head':('neck.jpg','neck_n.jpg',.55,.9),'m009_opacity':('hair.png',None,.6,0),'linen':('c_linen.jpg','n_rough_linen.jpg',.92,1.1),'clavi':('c_clavi.jpg','n_rough_linen.jpg',.92,1.1),'wool':('c_wool.jpg','n_poly_wool_herringbone.jpg',.95,1.2),'scarf':('c_scarf.jpg','n_rough_linen.jpg',.93,1.4),'leather':('c_leather.jpg','n_brown_leather.jpg',.5,1.0)}
 def apply():
     prep()
     for m in bpy.data.materials:
         k=m.name.split('.')[0]
-        if k not in T and k not in('bronze','glass'):continue
+        if k not in T and k not in('bronze','glass') and k not in PLAIN:continue
         if k in T and not os.path.exists('tx/'+T[k][0]):continue # this person does not wear it
         m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;n.clear();b=n.new('ShaderNodeBsdfPrincipled');o=n.new('ShaderNodeOutputMaterial');l.new(b.outputs[0],o.inputs[0]);m.use_backface_culling=k in('m009_head','m021_body','m021_head')
+        if k in PLAIN:b.inputs['Base Color'].default_value=PLAIN[k][0];b.inputs['Roughness'].default_value=PLAIN[k][1];b.inputs['Emission Color'].default_value=PLAIN[k][0];b.inputs['Emission Strength'].default_value=PLAIN[k][2];continue
         if k=='glass':b.inputs['Base Color'].default_value=(.02,.10,.13,1);b.inputs['Roughness'].default_value=.12;continue
         if k=='bronze':b.inputs['Base Color'].default_value=(.62,.36,.13,1);b.inputs['Metallic'].default_value=1;b.inputs['Roughness'].default_value=.36;continue
         c,nm,r,s=T[k];t=n.new('ShaderNodeTexImage');t.image=bpy.data.images.load(os.path.abspath('tx/'+c),check_existing=True);x=n.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=1;v=n.new('ShaderNodeVertexColor');v.layer_name='AO';l.new(t.outputs[0],x.inputs[6]);l.new(v.outputs[0],x.inputs[7]);l.new(x.outputs[2],b.inputs['Base Color']);b.inputs['Roughness'].default_value=r;b.inputs['Metallic'].default_value=0

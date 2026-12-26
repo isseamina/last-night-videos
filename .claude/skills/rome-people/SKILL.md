@@ -15,6 +15,7 @@ The owner approved this look. Match it for every person. Compare new people side
 - **Women's pulled-back hair:** smooth, with a neat round bun, like Livia.
 - **Face:** one neutral default face. Mouth closed. No smile, frown, stare or talking mouth.
 - **Skin:** real skin detail, with wrinkles and spots that fit the age.
+- **Pose:** one neutral standing pose per person. No pointing or walking poses; put the effort into faces, hair and clothes.
 - **Clothes:** draped by the cloth simulation. No pinched waist, and nothing poking through.
 - Everyone must look clearly different from each other.
 
@@ -33,6 +34,7 @@ All in `rome/source/smooth.py`. Its last block is Cassius; `rome/source/livia/ha
 A combed-back hair photo that works on any head: `f002_head_color.tga`. All Rocketbox heads share one picture layout, so hair and wrinkles can move between people.
 
 ## Steps for a person
+For men, start from `rome/source/felix` or `rome/source/varro`. Useful `person.json` settings: `bulk` (thinner or heavier), `neck` (closes the back of the neck, needed for open collars), `apron`, `pouch`, `cloak`, `tunic.stripe` (`clavi`, `hem`, `patch`, `none`), `colors`.
 Follow `rome/handoff/INSTRUCTIONS.md` (full build, licenses) and `rome/source/livia/README.md` (example with `person.json`). Use only free sources whose license allows use in a game, and note each one.
 
 Before showing a person, render and look at (`back.py` views `k` back, `p` side, `q` back at an angle): face front, face at an angle, side, back, and full body. Check the hairline, the back of the head, the waist, and that clothes do not cut through the body.

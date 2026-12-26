@@ -61,6 +61,7 @@ def springs(I,X,wrap=False,bend=.08,shear=.35):
 FR=A['fr'];sf,sb=sampler(FR[0],tri,60000);BS=[surf(P,tri,sf,sb) for P in FR];log('body samples',len(sf))
 which=sys.argv[1]
 if which=='tunic':
+    patches=lambda s,px,pz:np.any([(np.abs(px-a)<w)&(np.abs(pz-b)<h)&(s==t) for t,a,b,w,h in((0,-.13,.76,.036,.045),(0,.17,.24,.03,.036),(1,.08,.62,.045,.05),(1,-.14,.22,.035,.03))],0)
     ST=float(sys.argv[2]);Q=WHO['tunic'];HW=Q['hw'];TOP=Q['top'];LEN=Q['len'];nx=int(2*HW/ST);nz=int(LEN/ST);xs=np.linspace(-HW,HW,nx+1);zs=TOP-np.linspace(0,LEN,nz+1);sz=(nx+1)*(nz+1)
     I=[np.arange(sz).reshape(nz+1,nx+1)+s*sz for s in(0,1)];X=np.zeros((2*sz,3));gx,gz=np.meshgrid(xs,zs)
     for s,y in((0,-.2),(1,.16)):X[I[s].ravel()]=np.stack([gx.ravel(),np.full(sz,y),gz.ravel()],1)
@@ -77,19 +78,26 @@ if which=='tunic':
     for a,b in W:x[a]=x[b]=(x[a]+x[b])/2
     F=[];mat=[]
     for s in(0,1):
-        i=I[s];q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4);F.append(q[:,::-1] if s==0 else q);cx=np.abs((xs[1:]+xs[:-1])/2);rz=np.repeat((np.arange(nz)+.5)*LEN/nz,nx);mat.append(np.tile((cx>.088)&(cx<.122),nz) if Q['stripe']=='clavi' else (rz>LEN-.085)&(rz<LEN-.03))
+        i=I[s];q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4);F.append(q[:,::-1] if s==0 else q);cx=np.abs((xs[1:]+xs[:-1])/2);rz=np.repeat((np.arange(nz)+.5)*LEN/nz,nx);mat.append(np.tile((cx>.088)&(cx<.122),nz) if Q['stripe']=='clavi' else patches(s,np.tile((xs[1:]+xs[:-1])/2,nz),rz) if Q['stripe']=='patch' else np.zeros(nx*nz,bool) if Q['stripe']=='none' else (rz>LEN-.085)&(rz<LEN-.03))
     pickle.dump(dict(x=x,F=np.concatenate(F),mat=np.concatenate(mat),uv=Xr[:,[0,2]]+np.where(np.arange(len(x))[:,None]>=sz,[1.0,0],[0,0]),W=W),open('tunic.pkl','wb'))
 else:
     from scipy.spatial import ConvexHull
     from scipy.ndimage import gaussian_filter
-    t=pickle.load(open('tunic.pkl','rb'));x=t['x'];q,n=BS[16];pts=np.concatenate([q[q[:,2]<WHO['necktop']+.015],x]);ctr=np.array([0,.012])
+    t=pickle.load(open('tunic.pkl','rb'));x=t['x'];q,n=BS[16];OUT=None;kb=np.ones(len(q),bool);kx=np.ones(len(x),bool)
+    if WHO['pose']: # a moving right arm stays outside the cloak: it does not widen the drape, but the cloth still slides around it
+        ra=[i for i,g in enumerate(A['gn']) if any(k in g for k in('R UpperArm','R Forearm','R Hand','R Finger'))];aw=(A['wt'][:,ra].sum(1)[tri[sf]]*sb).sum(1);kb=aw<.5;kx=kb[cKDTree(q).query(x)[1]]|(x[:,0]>-.17);OUT=(np.concatenate([q[~kb],x[~kx]]),)
+    pts=np.concatenate([q[kb&(q[:,2]<WHO['necktop']+.015)],x[kx]]);ctr=np.array([0,.012])
     TH=np.linspace(0,2*np.pi,181)[:-1];ZZ=np.arange(WHO['necktop'],.3,-.01);R=np.zeros((len(ZZ),180));dirs=np.stack([np.cos(TH),np.sin(TH)],1)
     for k,z in enumerate(ZZ):
         p=pts[np.abs(pts[:,2]-z)<.012][:,:2]-ctr;h=ConvexHull(p);eq=h.equations  # radius where each ray leaves the hull
         den=dirs@eq[:,:2].T;R[k]=np.where(den>1e-6,-eq[:,2]/np.maximum(den,1e-6),1e9).min(1)
     R=np.maximum.accumulate(R,0);R=gaussian_filter(R,(1.5,2),mode=('nearest','wrap'))
     G=np.stack([ctr[0]+R*dirs[:,0],ctr[1]+R*dirs[:,1],np.repeat(ZZ[:,None],180,1)],-1)
-    up=np.gradient(G,axis=0);ar=np.gradient(np.concatenate([G[:,-2:],G,G[:,:2]],1),axis=1)[:,2:-2];Nn=np.cross(up,ar);Nn/=np.linalg.norm(Nn,axis=2,keepdims=True);sg=np.sign((Nn[...,:2]*dirs).sum(-1).mean());Nn*=sg;coll=lambda f:(G.reshape(-1,3),Nn.reshape(-1,3))*2
+    up=np.gradient(G,axis=0);ar=np.gradient(np.concatenate([G[:,-2:],G,G[:,:2]],1),axis=1)[:,2:-2];Nn=np.cross(up,ar);Nn/=np.linalg.norm(Nn,axis=2,keepdims=True);sg=np.sign((Nn[...,:2]*dirs).sum(-1).mean());Nn*=sg;GG,NN=G.reshape(-1,3),Nn.reshape(-1,3)
+    if OUT is not None:
+        o=q[~kb];on=n[~kb];th_=np.arctan2(o[:,1]-ctr[1],o[:,0]-ctr[0])%(2*np.pi);kz=np.clip(np.round((ZZ[0]-o[:,2])/.01).astype(int),0,len(ZZ)-1);far=np.linalg.norm(o[:,:2]-ctr,axis=1)>R[kz,np.round(th_/(2*np.pi)*180).astype(int)%180]+.012
+        GG=np.concatenate([GG,o[far]+on[far]*.010]);NN=np.concatenate([NN,on[far]]);log('arm points outside the cloak',far.sum())
+    coll=lambda f:(GG,NN)*2
     ST=float(sys.argv[2]);NA=int(2.3/ST);NR=int(1.12/ST);u=np.linspace(0,1,NA+1);th=np.pi+.2+u*(2*np.pi-.3)
     ln=np.interp(u,[0,.10,.25,.42,.55,.72,.9,1],[.20,.26,.36,.62,.88,1.08,1.10,1.02]);SH=WHO['shawl']
     if SH:NA=int(1.75/ST);NR=int(.78/ST);u=np.linspace(0,1,NA+1);th=-np.pi/2+.50+u*(2*np.pi-.94);ln=np.interp(u,[0,.10,.25,.5,.75,.90,1],[.80,.70,.50,.62,.50,.66,.72])

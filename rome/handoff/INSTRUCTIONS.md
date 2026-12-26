@@ -61,3 +61,12 @@ Total cost: 0.
 | Body, head, hair, skeleton, face controls, animations | Microsoft Rocketbox, github.com/microsoft/Microsoft-Rocketbox | MIT | Yes, both. Include the license text. |
 | Linen, wool and leather textures | Poly Haven, polyhaven.com | CC0 | Yes, both. No credit needed. |
 | Tunic, cloak, belt, scarf, pin, sandals | Made by the scripts here | Yours | Yes, both. |
+
+## Felix and Varro
+Each person has a folder in `source/` with a `person.json` (body, face, clothes, colors) and a hair script. To rebuild one:
+1. Copy the scripts in `source/` and in that person's folder into one empty folder.
+2. Put these free Rocketbox files in `rbx/`: `Sports_Male_01_facial.fbx`, the `m021_body` and `m021_head` pictures, and the person's own head. Felix: `Male_Adult_11_facial.fbx`, `m001_head_color.tga`, `m001_head_normal.tga`, plus `m011_head_color.tga` for his hair. Varro: `Male_Adult_13_facial.fbx`, `m010_head_color.tga`, `m010_head_normal.tga`. Paths are in `tree.txt`.
+3. Put the four `m_` clips in `an/` and the cloth pictures in `tx/`, both as `fetch.py` saves them.
+4. Run `tex_man.py`, `stageA.py`, `sim.py tunic .0155 95`, `build2.py`, `hair_man.py`, `exp.py`.
+
+Same sources and licenses as Cassius.

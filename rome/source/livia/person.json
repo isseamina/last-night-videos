@@ -1,2 +1,2 @@
-{"name":"Livia","body":"Sports_Female_01","bodycode":"f021","head":"Female_Adult_02","headcode":"f002","cut":0,"sex":"f","sculpt":true,"dropback":true,
+{"name":"Livia","body":"Sports_Female_01","bodycode":"f021","head":"Female_Adult_02","headcode":"f002","cut":0,"neck":false,"sex":"f","sculpt":true,"dropback":true,
 "tunic":{"hw":0.47,"top":1.465,"len":1.385,"neck":0.10,"arm":0.25,"gather":0.34,"stripe":"hem"},"belt":1.175,"shawl":true,"skin":[0.34,1.33],"scarf":false,"buckle":false,"pin":false,"necktop":1.475,"sidez":1.1,"beads":true,"hairbase":"rbx/f002_head_color.tga"}

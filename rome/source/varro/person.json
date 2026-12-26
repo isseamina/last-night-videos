@@ -1,0 +1,3 @@
+{"name":"Varro","head":"Male_Adult_13","headcode":"m010","cloak":false,"scarf":false,"buckle":false,"pin":false,"apron":true,"beltmat":"scarf","neck":true,"skin":[0.70,1.31],
+"bulk":{"limb":1.08,"torso":1.13,"belly":0.055},"belt":1.02,"tunic":{"hw":0.49,"top":1.52,"len":1.03,"neck":0.11,"arm":0.27,"gather":0.24,"stripe":"none"},
+"colors":{"tan":[0.96,0.87,0.77],"linen":[0.47,0.33,0.15],"scarf":[0.70,0.65,0.56],"dust":0.35,"leather":[0.27,0.17,0.10]}}
