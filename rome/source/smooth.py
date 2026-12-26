@@ -4,7 +4,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as G,distance_transform_edt as DT,label
 st=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
 rd=lambda f:np.asarray(Image.open(f).convert('RGB').resize((2048,2048))).astype(float)/255
-def paint(orig,src,nrm,out,outn,color,thr=.30,ymax=1010,side=0,detail=.6,bump=.5,gain=.62,comb=None,soft=0):
+def paint(orig,src,nrm,out,outn,color,thr=.30,ymax=1010,side=0,detail=.6,bump=.5,gain=.62,comb=None,soft=0,fade=None,back=None):
     """color(x,y)->rgb. Every dark hair in the photo becomes a hair of the new color over clean skin, so the edge stays as soft as in the photo."""
     o=rd(orig);a=rd(src);h=w=2048;y,x=np.mgrid[0:h,0:w];lo=o@[.3,.6,.1];l=G(lo,5);m=(l<thr)&((y<ymax)|(((x<side)|(x>w-side))&(y<ymax*1.28)));lb,_=label(m);big=np.unique(lb[:40]);m=np.isin(lb,big[big>0]);m=G(m.astype(float),10)>.5;d=G(DT(m)-DT(~m),6)
     near=st(-150,-70,d);sk=(~G((d>-20).astype(float),8).astype(bool))&(lo>.33)&(d>-300);f=0;t=1e-9
@@ -15,6 +15,8 @@ def paint(orig,src,nrm,out,outn,color,thr=.30,ymax=1010,side=0,detail=.6,bump=.5
         t_,s_=comb;dt=dt*(1-t_)+t_*s_*.42;af=st(-22,78,d+26*np.clip(s_,-1.6,1.6));alpha=alpha*(1-t_)+t_*af;bgm=t_*st(-140,-60,d);a=a*(1-bgm[...,None])+skin*bgm[...,None];al=a@[.3,.6,.1];ld=ld*(1-t_)+t_*s_*.30
     c=color(x,y)*np.exp(detail*dt)[...,None]
     if soft:alpha=.35*alpha+.65*G(alpha,soft)
+    if back is not None:alpha=np.maximum(alpha,.9*back) # no bare line where the picture is joined behind the head
+    if fade is not None:alpha=alpha*fade # shorter hair lets more skin through
     bg=a*(1-near[...,None])+near[...,None]*np.where((al<sl*.93)[...,None],skin,a);new=bg*(1-alpha[...,None])+np.clip(c,0,1)*alpha[...,None];Image.fromarray((np.clip(new,0,1)*255).astype('uint8')).save(out,quality=93)
     n=rd(nrm)*2-1;g=G(ld,1.6);hw=st(0,60,d);n[...,0]=n[...,0]*(1-hw)-hw*np.gradient(g,axis=1)*bump*3;n[...,1]=n[...,1]*(1-hw)+hw*np.gradient(g,axis=0)*bump*3;n[...,2]=np.sqrt(np.clip(1-(n[...,:2]**2).sum(-1),.1,1));Image.fromarray(((n/2+.5)*255).astype('uint8')).save(outn,quality=93);R=(.6+.38*st(-20,50,d))*255;Image.fromarray(np.dstack([R*0,R,R*0]).astype('uint8')).resize((1024,1024)).save('tx/head_r.png');return d
 def posmap(man,mat,zmin,N=1024):
@@ -67,6 +69,13 @@ def bun(arm,c,R,name='Bun',mat='hairs',nu=96,nv=56):
     I=np.arange(len(X)).reshape(nu+1,nv+1);F=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4);iv=np.linalg.inv(np.array(arm.matrix_world));X=np.array(X);m=bpy.data.meshes.new(name);m.from_pydata((X@iv[:3,:3].T+iv[:3,3]).tolist(),[],F.tolist());ul=m.uv_layers.new(name='UVMap')
     for l in m.loops:ul.data[l.index].uv=U[l.vertex_index]
     bm=bmesh.new();bm.from_mesh(m);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(m);bm.free();m.polygons.foreach_set('use_smooth',[True]*len(m.polygons));o=bpy.data.objects.new(name,m);bpy.context.scene.collection.objects.link(o);o.parent=arm;o.modifiers.new('arm','ARMATURE').object=arm;o.vertex_groups.new(name='Bip01 Head').add(list(range(len(m.vertices))),1,'REPLACE');m.materials.append(bpy.data.materials.get(mat) or bpy.data.materials.new(mat));c_=m.color_attributes.new('AO','FLOAT_COLOR','POINT');c_.data.foreach_set('color',[1.]*4*len(m.vertices));return o
+def slim(man,amt=.05,z0=1.655,z1=1.73):
+    """narrow the head a little above the ears; every face shape gets the same change"""
+    mw=np.array(man.matrix_world);iv=np.linalg.inv(mw);me=man.data;n=len(me.vertices);a=np.zeros(n*3);me.vertices.foreach_get('co',a);P=a.reshape(-1,3)@mw[:3,:3].T+mw[:3,3]
+    D=np.zeros_like(P);D[:,0]=-P[:,0]*amt*st(z0,z1,P[:,2]);D=(D@iv[:3,:3].T).ravel()
+    for blk in ([k.data for k in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
+        c=np.zeros(n*3);blk.foreach_get('co',c);blk.foreach_set('co',c+D)
+    me.update()
 def bald():
     """keep a copy of the person before hair, so the hair can be redone any time"""
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath('s2.blend'))
@@ -79,7 +88,10 @@ if __name__=='__main__': # Cassius
         s=st(300,620,np.abs(x-1024.))*st(120,620,y);return np.array([.325,.278,.235])*(1-s[...,None])+np.array([.44,.405,.365])*s[...,None]
     a=rd('rbx/m009_head_color.tga');b=rd('rbx/f002_head_color.tga');y,x=np.mgrid[0:2048,0:2048];w=((1-st(400,560,y+.0*x))*st(130,430,np.minimum(x,2048-x)))[...,None] # combed-back top from a photo, his own sideburns below
     Image.fromarray((np.clip(b*w+np.clip(a*1.28,0,1)*(1-w),0,1)*255).astype('uint8')).save('tx/hair_photo.png')
-    d=paint('tx/hair_photo.png','tx/head_painted.jpg','rbx/m009_head_normal.tga','tx/head.jpg','tx/head_n.jpg',color,thr=.35,ymax=660,side=420,detail=.95,bump=.4,gain=.45,soft=11)
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath('s2_nohair.blend'));man=bpy.data.objects['Cassius'];arm=bpy.data.objects['Rig'];drop(man,'opacity')
-    shell(man,arm,d,lambda P:.0020+.0066*st(1.69,1.765,P[:,2]),1.60,ramp=130,relax=8)
+    # barber's fade: almost skin at the ears and neck, full hair from the temples up
+    PM=posmap(man,'m009_head',1.50);ok=PM[...,2]>0;ear,full=1.648,1.728;low=.030*st(.0,.07,PM[...,1]);f=np.where(ok,st(ear-low,full-low,PM[...,2]),1);bk=G(np.where(ok,st(.045,.075,PM[...,1])*st(1.575,1.60,PM[...,2]),1.*(np.minimum(np.arange(2048),2047-np.arange(2048))<300)),6);f=G(f,8);print('## head',[(round(float(PM[...,k][ok].min()),3),round(float(PM[...,k][ok].max()),3)) for k in range(3)])
+    d=paint('tx/hair_photo.png','tx/head_painted.jpg','rbx/m009_head_normal.tga','tx/head.jpg','tx/head_n.jpg',color,thr=.35,ymax=660,side=420,detail=.95,bump=.4,gain=.45,soft=11,fade=.20+.80*f,back=bk)
+    slim(man)
+    shell(man,arm,d,lambda P:.0006+.0080*st(1.700,1.765,P[:,2])*(1-.75*st(.040,.075,np.abs(P[:,0]))),1.60,ramp=130,relax=8)
     Image.new('RGBA',(8,8)).save('tx/hair.png');bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('s2.blend'))
