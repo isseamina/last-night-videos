@@ -1,4 +1,4 @@
-// Cassius in a Roman street. Made to be reused: load assets/cassius.js, then play "idle", "talk", "talk2" or "listen".
+// Cassius in a Roman street. Made to be reused: load assets/cassius.js, play "idle" and set the face control Face_Default to 1.
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
 import { mergeGeometries } from './lib/utils/BufferGeometryUtils.js';
@@ -107,11 +107,10 @@ const N = 260, dg = new THREE.BufferGeometry(), dp = new Float32Array(N * 3).map
 const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffd9a0, size: .011, transparent: true, opacity: .4, depthWrite: false, blending: THREE.AdditiveBlending })); dust.frustumCulled = false; scene.add(dust);
 
 // ---------- Cassius ----------
-const LINES = [['talk', 'You there. Those are strange clothes. You are not from this city, are you?'], ['talk2', 'My name is Cassius. I served twenty years in the legions. I know a lost man when I see one.'], ['listen', 'That bracelet on your wrist... it was glowing a moment ago. Hide it.'], ['talk', 'The games open tomorrow, and the whole city is watching. Stay close to me if you want to live.']];
-let mixer, acts = {}, cur, face, dict, head, neck, line = -1, speech = null, blink = 2, near = 0, nearT = 0;
+const LINES = ['You there. Those are strange clothes. You are not from this city, are you?', 'My name is Cassius. I served twenty years in the legions. I know a lost man when I see one.', 'That bracelet on your wrist... it was glowing a moment ago. Hide it.', 'The games open tomorrow, and the whole city is watching. Stay close to me if you want to live.'];
+let mixer, acts = {}, cur, face, dict, head, neck, line = -1, blink = 2, near = 0, nearT = 0;
 function playAct(n, f = .5) { const a = acts[n]; if (cur === a) return; a.reset().play(); if (cur) a.crossFadeFrom(cur, f); cur = a; }
-const VIS = { a: 'aa', e: 'E', i: 'I', o: 'O', u: 'U', p: 'PP', b: 'PP', m: 'PP', f: 'FF', v: 'FF', t: 'DD', d: 'DD', l: 'nn', n: 'nn', s: 'SS', z: 'SS', c: 'KK', k: 'KK', g: 'KK', r: 'RR', w: 'U', h: 'E', y: 'I', j: 'CH' }, vis = {};
-function speak() { line = (line + 1) % LINES.length; const [a, t] = LINES[line]; $('say').innerHTML = '<b>Cassius</b>'; $('say').append(t); $('talk').textContent = 'Next'; speech = { t: 0, text: t.toLowerCase(), end: t.length / 14 }; playAct(a); }
+function speak() { line = (line + 1) % LINES.length; const t = LINES[line]; $('say').innerHTML = '<b>Cassius</b>'; $('say').append(t); $('talk').textContent = 'Next'; }
 function setup(g) {
   const m = g.scene; m.position.set(.12, .013, -.15); m.rotation.y = -.06; scene.add(m); mixer = new THREE.AnimationMixer(m); for (const c of g.animations) acts[c.name] = mixer.clipAction(c); playAct('idle', 0);
   m.traverse(o => {
@@ -132,14 +131,12 @@ function setup(g) {
 const morph = (n, v) => { if (dict && dict[n] !== undefined) for (const f of face) f.morphTargetInfluences[dict[n]] = v; };
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = V(0, 0, 0), vb = V(0, 0, 0), fwd = V(0, 0, 1); let gaze = new THREE.Quaternion();
 function lookAtYou(dt) { // turn neck and head gently toward the viewer
-  head.getWorldPosition(va); vb.copy(camera.position).sub(va).normalize(); const yaw = max(-.6, min(.6, Math.atan2(vb.x, vb.z) + .06)), pit = max(-.3, min(.3, -Math.asin(vb.y))); qa.setFromEuler(new THREE.Euler(pit * .7, yaw * .7, 0, 'YXZ')); gaze.slerp(qa, 1 - exp(-3 * dt));
+  head.getWorldPosition(va); vb.copy(camera.position).sub(va).normalize(); const yaw = max(-.6, min(.6, Math.atan2(vb.x, vb.z) + .06)), pit = max(-.3, min(.3, -Math.asin(vb.y))); qa.setFromEuler(new THREE.Euler(pit * .3, yaw * .35, 0, 'YXZ')); gaze.slerp(qa, 1 - exp(-3 * dt));
   for (const b of [neck, head]) { b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(qb); const half = qa.identity().slerp(gaze, .5), inv = qb.clone().invert(); b.quaternion.premultiply(inv.multiply(half).multiply(qb)); b.updateMatrixWorld(true); }
 }
 function animate(dt, t) {
-  mixer.update(dt); lookAtYou(dt); blink -= dt; const bl = blink < .16 ? sin(max(0, blink) / .16 * PI) : 0; if (blink < 0) blink = 1.8 + random() * 3.5; morph('AK_09_EyeBlinkLeft', bl); morph('AK_10_EyeBlinkRight', bl);
-  let on = null; if (speech) { speech.t += dt; const c = speech.text[speech.t * 14 | 0]; on = VIS[c]; if (speech.t > speech.end) { speech = null; setTimeout(() => !speech && playAct('idle', .9), 900); } }
-  for (const k of new Set(Object.values(VIS))) { vis[k] = (vis[k] || 0) + ((k === on ? .72 : 0) - (vis[k] || 0)) * (1 - exp(-16 * dt)); for (const n in dict) if (n.startsWith('AA_') && n.endsWith('_' + k)) morph(n, vis[k]); }
-  const b = .16 + .1 * sin(t * .7); morph('AK_01_BrowDownLeft', b); morph('AK_02_BrowDownRight', b); morph('AK_19_EyeSquintLeft', .18); morph('AK_20_EyeSquintRight', .18);
+  mixer.update(dt); lookAtYou(dt); blink -= dt; const bl = blink < .24 ? .85 * sin(max(0, blink) / .24 * PI) : 0; if (blink < 0) blink = 3 + random() * 4; morph('AK_09_EyeBlinkLeft', bl); morph('AK_10_EyeBlinkRight', bl);
+  morph('Face_Default', 1); // one calm face, mouth closed; his words are read, not lip-synced
   for (const [m, g, o, k] of cloths) if (!calm) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, sin(t * 1.6 + k + o[i * 3] * 3 + o[i * 3 + 1] * 2) * .09 * -o[i * 3 + 1]); p.needsUpdate = true; }
   const d = dg.attributes.position; for (let i = 0; i < N && !calm; i++) { let y = d.getY(i) + dt * .03 * sin(t + i); d.setXYZ(i, d.getX(i) + dt * .05 * sin(t * .3 + i * 2), y, d.getZ(i)); } d.needsUpdate = true;
 }

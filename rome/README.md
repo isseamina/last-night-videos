@@ -3,7 +3,7 @@
 A realistic Roman character in a sunset street, made to run in a phone browser. Serve this folder with any static web server and open `index.html`.
 
 - `assets/cassius.js`: the finished character (GLB stored as text). Animations: `idle`, `talk`, `talk2`, `listen`. Face controls for blinking, brows and speech.
-- `scene.js`: the street, light, camera, dialogue and lip movement. His lines are in `LINES`.
+- `scene.js`: the street, light, camera, and dialogue. His lines are in `LINES`.
 - `handoff/`: the full model (`Cassius.glb`, `Cassius.blend`) and `INSTRUCTIONS.md` for posing him, rebuilding him and making more people.
 - `source/`: the scripts that built him.
 

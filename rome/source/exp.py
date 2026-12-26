@@ -21,7 +21,8 @@ for m in bpy.data.materials:
         q=N.new('ShaderNodeTexImage');q.image=bpy.data.images.load(os.path.abspath('tx/'+nm),check_existing=True);q.image.colorspace_settings.name='Non-Color';z=N.new('ShaderNodeNormalMap');z.inputs[0].default_value=s;l.new(q.outputs[0],z.inputs[1]);l.new(z.outputs[0],b.inputs['Normal'])
 # ready-made moods: one slider each, mixed from the single face controls
 man=bpy.data.objects['Cassius'];kb=man.data.shape_keys.key_blocks;both=lambda n,v:{k.name:v for k in kb if k.name.startswith('AK_') and n in k.name}
-MOODS={'Mood_Angry':{**both('BrowDown',1),**both('EyeSquint',.45),**both('NoseSneer',.5),**both('MouthPress',.5),**both('MouthFrown',.45)},
+MOODS={'Face_Default':{**both('MouthSmile',.8),**both('CheekSquint',.6),**both('EyeBlink',.16),**both('EyeSquint',.15),**both('BrowInnerUp',.45),**both('BrowOuterUp',.3)},
+'Mood_Angry':{**both('BrowDown',1),**both('EyeSquint',.45),**both('NoseSneer',.5),**both('MouthPress',.5),**both('MouthFrown',.45)},
 'Mood_Sad':{**both('BrowInnerUp',1),**both('MouthFrown',.8),**both('MouthShrugLower',.35),**both('EyeBlink',.22),**both('EyeLookDown',.25)},
 'Mood_Scared':{**both('EyeWide',1.7),**both('BrowInnerUp',1.6),**both('BrowOuterUp',1),**both('MouthStretch',1),**both('MouthLowerDown',.35),**both('JawOpen',.3)},
 'Mood_Happy':{**both('MouthSmile',1.5),**both('MouthDimple',.4),**both('CheekSquint',1.2),**both('EyeSquint',.45),**both('BrowOuterUp',.5),**both('BrowInnerUp',.3)}}
@@ -30,6 +31,7 @@ for n,mx in MOODS.items():
     for k in list(kb)[1:]:k.value=mx.get(k.name,0)
     q=man.shape_key_add(name=n,from_mix=True)
 for k in list(kb)[1:]:k.value=0;k.slider_max=1
+kb['Face_Default'].value=1 # his normal face: calm, slightly warm, mouth closed
 for im in list(bpy.data.images): # drop links to original textures that are not used
     if im.source=='FILE' and not os.path.exists(bpy.path.abspath(im.filepath)):bpy.data.images.remove(im)
 bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('Cassius.blend'))

@@ -3,21 +3,25 @@
 ## Files
 - `Cassius.glb`: the finished model, textures inside. About 1.8 m tall, real-world meters.
 - `Cassius.blend`: the same model for Blender 5.3 (textures packed inside).
-- `moods.jpg`: angry, sad, scared, happy, in that order.
+- `default-face.jpg`: how he should normally look.
+- `moods.jpg`: optional angry, sad, scared, happy, in that order.
 - `source/`: every script. The large original downloads are not included; `fetch.py` gets them again.
 - `licenses/`: keep these with the game.
 
 ## Posing and faces
 - Bones: rig `Rig`, standard names such as `Bip01 Head`, `Bip01 R UpperArm`, `Bip01 L Hand`, plus fingers.
 - Ready animations: `idle`, `talk`, `talk2`, `listen` (30 fps). Pick any frame as a still pose. The left arm is held still in the last three because it would go through the cloak.
-- One-slider moods on mesh `Cassius`, 0 to 1: `Mood_Angry`, `Mood_Sad`, `Mood_Scared`, `Mood_Happy`. Use one at a time. `Mood_Scared` opens the mouth slightly.
+- **Default face:** `Face_Default` is already on (value 1): calm, slightly warm, mouth closed. Use this one face everywhere unless told otherwise. The owner found stronger expressions and moving lips scary.
+- Optional one-slider moods, all off, on mesh `Cassius`, 0 to 1: `Mood_Angry`, `Mood_Sad`, `Mood_Scared`, `Mood_Happy`. Set `Face_Default` to 0 when using one, and use one at a time. `Mood_Scared` opens the mouth slightly.
 - 52 single face controls (`AK_01_...` to `AK_52_...`, the ARKit set) and 15 speech mouth shapes (`AA_VI_...`).
 - The clothes follow the bones but are not live cloth. Standing poses and small gestures look right. Sitting, running or raising an arm high will need the clothes draped again.
 
 ## Making still pictures (what the game needs)
 Render in Blender with Cycles. `source/view.py` is a working example: it sets lights and camera, picks an animation frame, sets a mood, and saves a PNG.
 
-    MOOD=Angry ACT=talk FR=120 python view.py Cassius.blend out 64 h
+    python view.py Cassius.blend out 64 h
+
+Optional: put `MOOD=Angry` or `ACT=talk FR=120` in front for another mood or pose.
 
 Views: `h` head and shoulders, `f` full front, `w` waist up, `s` side, `b` back. It uses the folders made by `mats.py`, so do the rebuild steps first.
 The mesh color layer `AO` holds soft contact shadows. `view.py` multiplies it over the textures. The hair needs alpha; the cloak and tunic are visible from both sides.
