@@ -117,6 +117,11 @@ function setup(g) {
   m.traverse(o => {
     if (o.isMesh) {
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const k = o.material; k.envMapIntensity = 1; k.vertexColors = !!o.geometry.attributes.color;
+      if (/m009/.test(k.name)) { // warm up the hair and the inside of the mouth, which otherwise pick up blue from the sky
+        k.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1)),dk=1.-smoothstep(.012,.075,lum);`).replace('#include <opaque_fragment>', `float gl=dot(outgoingLight,vec3(.3,.6,.1));outgoingLight=mix(outgoingLight,gl*vec3(1.35,.93,.78)*.6,dk);${/opacity/.test(k.name) ? 'outgoingLight=min(outgoingLight,vec3(.075,.055,.045));' : ''}
+          #include <opaque_fragment>`); }; k.envMapIntensity = .7;
+      }
       if (/opacity/.test(k.name)) { k.alphaTest = .32; k.transparent = false; k.depthWrite = true; k.side = THREE.DoubleSide; k.alphaToCoverage = true; k.vertexColors = false; }
       else if (/linen|clavi|wool|scarf/.test(k.name)) k.side = THREE.DoubleSide;
       if (o.morphTargetDictionary && Object.keys(o.morphTargetDictionary).length) { (face ||= []).push(o); dict = o.morphTargetDictionary; }
