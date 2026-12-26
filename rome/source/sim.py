@@ -31,7 +31,7 @@ def solve(x,p,im,C,L,K,cq,cn,cd,thick,fr,its,sp,sm,smk):
                 e=thick-h;x[i,0]+=e*cn[i,0];x[i,1]+=e*cn[i,1];x[i,2]+=e*cn[i,2]
                 vx=x[i,0]-p[i,0];vy=x[i,1]-p[i,1];vz=x[i,2]-p[i,2];vn=vx*cn[i,0]+vy*cn[i,1]+vz*cn[i,2]
                 x[i,0]-=fr*(vx-vn*cn[i,0]);x[i,1]-=fr*(vy-vn*cn[i,1]);x[i,2]-=fr*(vz-vn*cn[i,2])
-def run(X,C,L,K,frames,coll,thick,g=lambda f:9.8,upd=None,sub=8,its=8,fr=.25,damp=.985,selfd=0,im=None):
+def run(X,C,L,K,frames,coll,thick,g=lambda f:9.8,upd=None,sub=8,its=8,fr=.25,damp=.985,selfd=0,im=None,hold=None):
     x=X.copy();v=np.zeros_like(x);im=np.ones(len(x)) if im is None else im;o=rng.permutation(len(C));C,L0,K=C[o],L[o],K[o];dt=1/30/sub;sp=np.zeros((0,2),np.int64);topo=None
     for f in range(frames):
         q0,n0,q1,n1=coll(f);
@@ -45,6 +45,8 @@ def run(X,C,L,K,frames,coll,thick,g=lambda f:9.8,upd=None,sub=8,its=8,fr=.25,dam
                 tr=cKDTree(q);d,i=tr.query(x,k=1,workers=4)
             p=x.copy();v[:,2]-=g(f)*dt*im;v*=damp;sp_=np.linalg.norm(v,axis=1,keepdims=True);v*=np.minimum(1,2.5/(sp_+1e-9));x=x+v*dt
             solve(x,p,im,C,L,K,q[i],n[i],d,thick,fr,its,sp,selfd,0)
+            if hold is not None and f>=hold[2]:
+                k_=hold[0];x[k_,2]+=.12*(hold[1]-x[k_,2])
             v=(x-p)/dt
         if f%20==19:log(f+1,'z',x[:,2].min().round(2),x[:,2].max().round(2),'x',x[:,0].min().round(2),x[:,0].max().round(2),'speed',np.linalg.norm(v,axis=1).mean().round(3),'stretch',(np.linalg.norm(x[C[:,0]]-x[C[:,1]],axis=1)/np.maximum(L,1e-3))[K>.8].mean().round(3))
     return x
@@ -63,13 +65,13 @@ if which=='tunic':
     Xr=X.copy();cs=[springs(i,X) for i in I];C=np.concatenate([c[0] for c in cs]);K=np.concatenate([c[1] for c in cs]);L=np.linalg.norm(X[C[:,0]]-X[C[:,1]],axis=1)
     top=[(I[0][0,i],I[1][0,i]) for i,x in enumerate(xs) if abs(x)>.115];side=[(I[0][j,i],I[1][j,i]) for j,z in enumerate(zs) for i in(0,nx) if TOP-z>.27];W=np.array(top+side)
     ns=len(C);C=np.concatenate([C,W]);K=np.concatenate([K,np.full(len(W),.9)]);L=np.concatenate([L,np.linalg.norm(X[W[:,0]]-X[W[:,1]],axis=1)])
-    wz=(TOP-1.03);row=np.round((TOP-X[:,2])/ (LEN/nz)).astype(int);hor=(np.arange(len(C))<ns)&(row[C[:,0]]==row[C[:,1]])&(np.abs(X[C[:,0],2]-1.0)<.022);jit=1+.0*L
+    BZ=1.0;row=np.round((TOP-X[:,2])/ (LEN/nz)).astype(int);hor=(np.arange(len(C))<ns)&(row[C[:,0]]==row[C[:,1]])&(np.abs(X[C[:,0],2]-BZ)<.020);jit=1+.0*L
     def upd(f,L0,o):
-        l=L0.copy();sw=(o>=ns);l[sw]*=max(0,1-f/14)**1.3;h=hor[o];l[h]*=1-.44*np.clip((f-45)/25,0,1);return l
+        l=L0.copy();sw=(o>=ns);l[sw]*=max(0,1-f/14)**1.3;h=hor[o];l[h]*=1-.36*np.clip((f-45)/25,0,1);return l
     def coll(f):
         i=np.clip((f-18)/28*16,0,16);j=np.clip((f-17)/28*16,0,16);g=lambda t:(lambda a,u:tuple(BS[a][k]*(1-u)+BS[min(a+1,16)][k]*u for k in(0,1)))(int(t),t-int(t));return g(i)+g(j)
     X[:,1]+=.004*np.sin(X[:,0]*61)*np.cos(X[:,2]*9)
-    x=run(X,C,L,K,int(sys.argv[3]),coll,.007,g=lambda f:0 if f<12 else 9.8,upd=upd,selfd=ST*.75,fr=.18)
+    x=run(X,C,L,K,int(sys.argv[3]),coll,.007,g=lambda f:0 if f<12 else 9.8,upd=upd,selfd=ST*.75,fr=.18,hold=(np.where(np.abs(X[:,2]-BZ)<.020)[0],1.005,42));band_=np.abs(X[:,2]-BZ)<.02;log('gather height',x[band_,2].mean().round(3),x[band_,2].std().round(3))
     for a,b in W:x[a]=x[b]=(x[a]+x[b])/2
     F=[];mat=[]
     for s in(0,1):

@@ -19,7 +19,25 @@ for m in bpy.data.materials:
     if k=='m009_opacity':l.new(t.outputs[1],b.inputs['Alpha'])
     if nm:
         q=N.new('ShaderNodeTexImage');q.image=bpy.data.images.load(os.path.abspath('tx/'+nm),check_existing=True);q.image.colorspace_settings.name='Non-Color';z=N.new('ShaderNodeNormalMap');z.inputs[0].default_value=s;l.new(q.outputs[0],z.inputs[1]);l.new(z.outputs[0],b.inputs['Normal'])
-bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('s3.blend'))
+# ready-made moods: one slider each, mixed from the single face controls
+man=bpy.data.objects['Cassius'];kb=man.data.shape_keys.key_blocks;both=lambda n,v:{k.name:v for k in kb if k.name.startswith('AK_') and n in k.name}
+MOODS={'Mood_Angry':{**both('BrowDown',1),**both('EyeSquint',.45),**both('NoseSneer',.5),**both('MouthPress',.5),**both('MouthFrown',.45)},
+'Mood_Sad':{**both('BrowInnerUp',1),**both('MouthFrown',.8),**both('MouthShrugLower',.35),**both('EyeBlink',.22),**both('EyeLookDown',.25)},
+'Mood_Scared':{**both('EyeWide',1.7),**both('BrowInnerUp',1.6),**both('BrowOuterUp',1),**both('MouthStretch',1),**both('MouthLowerDown',.35),**both('JawOpen',.3)},
+'Mood_Happy':{**both('MouthSmile',1.5),**both('MouthDimple',.4),**both('CheekSquint',1.2),**both('EyeSquint',.45),**both('BrowOuterUp',.5),**both('BrowInnerUp',.3)}}
+for k in list(kb)[1:]:k.slider_max=2
+for n,mx in MOODS.items():
+    for k in list(kb)[1:]:k.value=mx.get(k.name,0)
+    q=man.shape_key_add(name=n,from_mix=True)
+for k in list(kb)[1:]:k.value=0;k.slider_max=1
+for im in list(bpy.data.images): # drop links to original textures that are not used
+    if im.source=='FILE' and not os.path.exists(bpy.path.abspath(im.filepath)):bpy.data.images.remove(im)
+bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('Cassius.blend'))
 arm.animation_data.action=None
-bpy.ops.export_scene.gltf(filepath=os.path.abspath('cassius_raw.glb'),export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_vertex_color='ACTIVE' if 0 else 'NAME',export_vertex_color_name='AO',export_morph_normal=False,export_image_format='AUTO',export_force_sampling=False,export_optimize_animation_size=True,export_yup=True)
-print('## glb',os.path.getsize('cassius_raw.glb')/1e6)
+def out(f):
+    bpy.ops.export_scene.gltf(filepath=os.path.abspath(f),export_format='GLB',export_animations=True,export_animation_mode='ACTIONS',export_vertex_color='NAME',export_vertex_color_name='AO',export_morph_normal=False,export_image_format='AUTO',export_force_sampling=False,export_optimize_animation_size=True,export_yup=True);print('##',f,round(os.path.getsize(f)/1e6,1),'MB')
+out('Cassius.glb') # everything
+LIGHT=('EyeBlink','JawOpen','BrowDown','BrowInnerUp','EyeSquint') # smaller one for the web scene
+for k in list(kb)[1:]:
+    if k.name.startswith('AK_') and not any(z in k.name for z in LIGHT):man.shape_key_remove(k)
+out('cassius_raw.glb')

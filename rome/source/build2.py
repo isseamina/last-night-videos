@@ -3,7 +3,7 @@ from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
 from scipy.spatial import cKDTree,ConvexHull
 T0=time.time();log=lambda *a:print('##',round(time.time()-T0,1),*a,flush=True)
-D='./'
+D=os.getcwd()+'/'
 bpy.ops.wm.open_mainfile(filepath=D+'s0.blend');sc=bpy.context.scene;man=bpy.data.objects['Cassius'];arm=bpy.data.objects['Rig'];arm.animation_data.action=None
 for b in arm.pose.bones:b.matrix_basis=Matrix()
 A=pickle.load(open('A.pkl','rb'));tu=pickle.load(open('tunic.pkl','rb'));cl=pickle.load(open('cloak.pkl','rb'));P=A['fr'][16];gn=A['gn'];wt=A['wt'];tri=A['tri']
@@ -61,7 +61,7 @@ q=lambda I:np.stack([I,np.roll(I,-1,0),np.roll(np.roll(I,-1,0),-1,1),np.roll(I,-
 make('Scarf',x,q(I),np.stack([Tt.ravel()*.6,Pp.ravel()*.12*3],1),['scarf'],mask=(arms<.1)&(head<.6)&(sp[:,2]>1.42),it=10)
 # ---- belt, buckle, hanging strap, brooch
 tx=POSED['Tunic'];zc=1.005;K=[];th=np.linspace(0,2*np.pi,129)[:-1];dr=np.stack([np.cos(th),np.sin(th)],1)
-p=tx[np.abs(tx[:,2]-zc)<.03][:,:2];p=p[np.linalg.norm(p,axis=1)<.5];h=ConvexHull(p);den=dr@h.equations[:,:2].T;Rb=np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1)
+p=tx[np.abs(tx[:,2]-zc)<.016][:,:2];p=p[np.linalg.norm(p,axis=1)<.5];h=ConvexHull(p);den=dr@h.equations[:,:2].T;Rb=np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1)
 pr=[(-.024,.0),(-.023,.006),(-.018,.0075),(0,.0085),(.018,.0075),(.023,.006),(.024,.0)];x=np.array([[(Rb[i]+o)*dr[i,0],(Rb[i]+o)*dr[i,1],zc+dz] for i in range(128) for dz,o in pr]);I=np.arange(len(x)).reshape(128,7)
 Fb=np.stack([I[:,:-1],np.roll(I,-1,0)[:,:-1],np.roll(I,-1,0)[:,1:],I[:,1:]],-1).reshape(-1,4);cum=np.linspace(0,1.05,128)
 torso=(arms<.05)&(sp[:,2]>.85)&(sp[:,2]<1.15)
@@ -129,8 +129,11 @@ t_o=bpy.data.objects['Tunic'];tp=POSED['Tunic'];cF=cl['F'];NC=NAp;rows=np.arange
 for fc in b.faces:
     p=np.mean([tp[v.index] for v in fc.verts],0);dx=np.array([p[0],p[1]-.0,0.]);dx/=np.linalg.norm(dx)+1e-9
     if p[2]>1.40:dx=dx*.5+np.array([0,0,.8]);dx/=np.linalg.norm(dx)
-    h=ti.ray_cast(Vector(p-dx*.035),Vector(dx),.30)
-    if h[0] is not None and ins[cF[h[2]]].all():ds.append(fc)
+    sd=np.array([-dx[1],dx[0],0.]);cov=True # must stay covered from every side a viewer could stand
+    for e_ in(dx,dx+.9*sd,dx-.9*sd,dx+np.array([0,0,-.6]),dx+np.array([0,0,.6])):
+        e_=e_/np.linalg.norm(e_);h=ti.ray_cast(Vector(p-dx*.035),Vector(e_),.45)
+        if h[0] is None or not ins[cF[h[2]]].all():cov=False;break
+    if cov:ds.append(fc)
 print('## hidden tunic faces',len(ds),'of',len(b.faces));bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(t_o.data);b.free()
 # ---- remove skin that is always covered
 b=bmesh.new();b.from_mesh(man.data);tw=lambda i,k:sum(wt[i,j] for j,bn in enumerate(bones) if any(q_ in bn for q_ in k));ds=[]
@@ -142,7 +145,7 @@ bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(man.data);b.free();man.dat
 # shape keys worth keeping for blinking, talking and mood
 KEEP=('AK_09_EyeBlinkLeft','AK_10_EyeBlinkRight','AK_25_JawOpen','AK_01_BrowDownLeft','AK_02_BrowDownRight','AK_03_BrowInnerUp','AK_44_MouthSmileLeft','AK_45_MouthSmileRight','AK_19_EyeSquintLeft','AK_20_EyeSquintRight');kb=man.data.shape_keys.key_blocks;log([k.name for k in kb if k.name.startswith(('AK','AA'))])
 for k in list(kb)[1:]:
-    if not(k.name in KEEP or k.name.startswith('AA_')):man.shape_key_remove(k)
+    if not(k.name.startswith(('AA_','AK_'))):man.shape_key_remove(k)
 # ---- soft contact shadows stored per vertex
 arm.animation_data.action=bpy.data.actions['idle'];arm.animation_data.action_slot=bpy.data.actions['idle'].slots[0];sc.frame_set(60);dg=bpy.context.evaluated_depsgraph_get();AV=[];AF=[];per=[]
 for o in OBJ+[man]:

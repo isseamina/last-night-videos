@@ -70,4 +70,4 @@ gn=[g.name for g in man.vertex_groups];wt=np.zeros((len(man.data.vertices),len(g
 for v in man.data.vertices:
     for g in v.groups:wt[v.index,g.group]=g.weight
 pickle.dump(dict(fr=np.array(fr),tri=tri,gn=gn,wt=wt,pose=pose,rest=restW),open('A.pkl','wb'))
-setp({k:Matrix() for k in idle});bpy.ops.wm.save_as_mainfile(filepath='./s0.blend')
+setp({k:Matrix() for k in idle});bpy.ops.wm.save_as_mainfile(filepath=__import__('os').path.abspath('s0.blend'))
