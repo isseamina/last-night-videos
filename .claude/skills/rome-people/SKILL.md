@@ -34,7 +34,8 @@ All in `rome/source/smooth.py`. Its last block is Cassius; `rome/source/livia/ha
 A combed-back hair photo that works on any head: `f002_head_color.tga`. All Rocketbox heads share one picture layout, so hair and wrinkles can move between people.
 
 ## Steps for a person
-For men, start from `rome/source/felix` or `rome/source/varro`. Useful `person.json` settings: `bulk` (thinner or heavier), `neck` (closes the back of the neck, needed for open collars), `apron`, `pouch`, `cloak`, `tunic.stripe` (`clavi`, `hem`, `patch`, `none`), `colors`.
+`rome/source/hair_any.py` makes a man's short hair, beard, stubble and scars from settings (see rufus, trainer, prefect). `crop` turns a big modeled hairdo into short hair. Always look at the back of the neck, and at sleeves next to armour.
+For men, start from `rome/source/felix` or `rome/source/varro`. Useful `person.json` settings: `bulk` (thinner or heavier), `neck` (closes the back of the neck, needed for open collars), `apron`, `pouch`, `cloak`, `cuirass`, `sword`, `bracers`, `torc`, `braids`, `cloakborder`, `size`, `colors.plaid`, `tunic.stripe` (`clavi`, `hem`, `patch`, `none`), `colors`.
 Follow `rome/handoff/INSTRUCTIONS.md` (full build, licenses) and `rome/source/livia/README.md` (example with `person.json`). Use only free sources whose license allows use in a game, and note each one.
 
 Before showing a person, render and look at (`back.py` views `k` back, `p` side, `q` back at an angle): face front, face at an angle, side, back, and full body. Check the hairline, the back of the head, the waist, and that clothes do not cut through the body.

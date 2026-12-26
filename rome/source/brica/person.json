@@ -1,0 +1,3 @@
+{"name": "Brica", "body": "Sports_Female_01", "bodycode": "f021", "head": "Female_Adult_09", "headcode": "f009", "cut": 0, "neck": true, "sex": "f", "dropback": true, "cloak": false, "scarf": false, "buckle": true, "pin": false, "torc": 1.462, "braids": true, "skin": [0.4, 1.3], "belt": 1.1, "necktop": 1.475, "sidez": 1.1, 
+"tunic": {"hw": 0.42, "top": 1.475, "len": 1.22, "neck": 0.088, "arm": 0.23, "gather": 0.34, "stripe": "none"}, 
+"colors": {"tan": [1.0, 0.95, 0.9], "linen": [0.085, 0.2, 0.2], "plaid": [[0.045, 0.1, 0.115], [0.6, 0.38, 0.12]], "leather": [0.28, 0.16, 0.09]}}

@@ -98,6 +98,20 @@ def skull(man,top=None):
     for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
         v=np.zeros(n*3);blk.foreach_get('co',v);blk.foreach_set('co',v+D)
     me.update()
+def crop(man,d,top):
+    """a big hairdo that is modeled into the head is pulled in to a normal skull, so the hair can be short"""
+    mw=np.array(man.matrix_world);iv=np.linalg.inv(mw);me=man.data;n=len(me.vertices);a=np.zeros(n*3);me.vertices.foreach_get('co',a);P=a.reshape(-1,3)@mw[:3,:3].T+mw[:3,3];ul=me.uv_layers.active.data;dv=np.full(n,-999.)
+    for p in me.polygons:
+        if me.materials[p.material_index].name.startswith('m009_head'):
+            for l in p.loop_indices:
+                u=ul[l].uv
+                if 1-u.y<.5:i=me.loops[l].vertex_index;dv[i]=max(dv[i],d[int(np.clip((1-u.y)*2048,0,2047)),int(np.clip(u.x*2048,0,2047))])
+    x,y,z=P.T;zs=[1.555,1.58,1.60,1.62,1.64,1.66,1.68,1.70];hw=np.interp(z,zs,[.060,.060,.064,.069,.073,.077,.080,.081]);yb=np.interp(z,zs,[.060,.064,.071,.080,.089,.096,.100,.101])
+    c=np.array([0,-.004,1.70]);q=(P-c)/np.array([.081,.106,top-1.70]);k=np.maximum((np.abs(q)**2.25).sum(1)**(1/2.25),1);up=c+(P-c)/k[:,None];k2=np.maximum(np.sqrt((x/hw)**2+(y/np.where(y>0,yb,.106))**2),1);dn=np.stack([x/k2,y/k2,z],1);T=np.where((z>1.70)[:,None],up,dn)
+    w=st(-50,15,dv);D=(T-P)*w[:,None];print('## big hair pulled in up to',np.abs(D).max().round(3),'top was',z.max().round(3));D=(D@iv[:3,:3].T).ravel()
+    for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
+        v=np.zeros(n*3);blk.foreach_get('co',v);blk.foreach_set('co',v+D)
+    me.update()
 def bald():
     """keep a copy of the person before hair, so the hair can be redone any time"""
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath('s2.blend'))

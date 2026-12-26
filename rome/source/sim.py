@@ -98,8 +98,8 @@ else:
         o=q[~kb];on=n[~kb];th_=np.arctan2(o[:,1]-ctr[1],o[:,0]-ctr[0])%(2*np.pi);kz=np.clip(np.round((ZZ[0]-o[:,2])/.01).astype(int),0,len(ZZ)-1);far=np.linalg.norm(o[:,:2]-ctr,axis=1)>R[kz,np.round(th_/(2*np.pi)*180).astype(int)%180]+.012
         GG=np.concatenate([GG,o[far]+on[far]*.010]);NN=np.concatenate([NN,on[far]]);log('arm points outside the cloak',far.sum())
     coll=lambda f:(GG,NN)*2
-    ST=float(sys.argv[2]);NA=int(2.3/ST);NR=int(1.12/ST);u=np.linspace(0,1,NA+1);th=np.pi+.2+u*(2*np.pi-.3)
-    ln=np.interp(u,[0,.10,.25,.42,.55,.72,.9,1],[.20,.26,.36,.62,.88,1.08,1.10,1.02]);SH=WHO['shawl']
+    ST=float(sys.argv[2]);NA=int(2.3/ST);NR=int(1.12*WHO['cloaklen']/ST);u=np.linspace(0,1,NA+1);th=np.pi+.2+u*(2*np.pi-.3)
+    ln=np.interp(u,[0,.10,.25,.42,.55,.72,.9,1],[.20,.26,.36,.62,.88,1.08,1.10,1.02])*WHO['cloaklen'];SH=WHO['shawl']
     if SH:NA=int(1.75/ST);NR=int(.78/ST);u=np.linspace(0,1,NA+1);th=-np.pi/2+.50+u*(2*np.pi-.94);ln=np.interp(u,[0,.10,.25,.5,.75,.90,1],[.80,.70,.50,.62,.50,.66,.72])
     X=np.zeros((NR+1,NA+1,3));AR=np.zeros((NR+1,NA+1))
     for i in range(NA+1):

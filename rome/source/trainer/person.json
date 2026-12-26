@@ -1,0 +1,4 @@
+{"name": "Trainer", "head": "Medical_Male_03", "headcode": "m153", "cloak": false, "scarf": false, "buckle": true, "pin": false, "bracers": true, "beltw": 2.0, "skin": [0.72, 1.31], "bulk": {"limb": 1.12, "torso": 1.07}, "belt": 1.02, 
+"tunic": {"hw": 0.38, "top": 1.51, "len": 0.92, "neck": 0.115, "arm": 0.24, "gather": 0.24, "stripe": "none"}, 
+"colors": {"tan": [0.86, 0.76, 0.67], "linen": [0.215, 0.185, 0.165], "leather": [0.33, 0.185, 0.095]}, 
+"hair": {"photo": "m020", "top": [0.33, 0.32, 0.31], "side": [0.4, 0.39, 0.38], "beard": [0.42, 0.4, 0.38], "stubble": [0.36, 0.34, 0.33], "stubblek": 0.55, "thick": 0.0025, "fade": [1.66, 1.74], "floor": 0.35, "slim": 0.03, "scars": [[[[1190, 372], [1204, 440], [1206, 512]], 4], [[[1214, 625], [1222, 700], [1212, 800]], 4.2], [[[778, 700], [822, 738], [862, 762]], 3]], "detail": 0.45, "bump": 0.2, "soft": 14}}

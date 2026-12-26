@@ -1,0 +1,4 @@
+{"name": "Prefect", "head": "Business_Male_07", "headcode": "m018", "scarf": false, "buckle": true, "skin": [0.6, 1.31], "cloakborder": true, "cloaklen": 1.13, "bulk": {"limb": 0.95, "torso": 1.02, "belly": 0.018}, "belt": 1.0, 
+"tunic": {"hw": 0.45, "top": 1.53, "len": 1.13, "neck": 0.105, "arm": 0.29, "gather": 0.34, "stripe": "clavi"}, 
+"colors": {"tan": [1.0, 0.94, 0.88], "linen": [0.8, 0.77, 0.7], "clavi": [0.24, 0.045, 0.13], "border": [0.24, 0.045, 0.13], "wool": [0.78, 0.75, 0.69], "leather": [0.2, 0.1, 0.07]}, 
+"hair": {"photo": "m020", "top": [0.6, 0.585, 0.56], "side": [0.66, 0.645, 0.62], "thick": 0.0085, "slim": 0.03, "detail": 0.35, "bump": 0.14, "soft": 20}}

@@ -41,6 +41,7 @@ for k in list(kb)[1:]:k.value=0;k.slider_max=1
 kb['Face_Default'].value=1 # his normal face: neutral, no smile, mouth closed
 for im in list(bpy.data.images): # drop links to original textures that are not used
     if im.source=='FILE' and not os.path.exists(bpy.path.abspath(im.filepath)):bpy.data.images.remove(im)
+arm.scale=[v*WHO['size'] for v in arm.scale] # taller or shorter
 bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(WHO['name']+'.blend'))
 arm.animation_data.action=None
 def out(f):

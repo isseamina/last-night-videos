@@ -16,4 +16,4 @@ sc.render.engine='CYCLES';sc.cycles.samples=spp;sc.cycles.use_denoising=True;sc.
 area((1.6,2.6,2.6),120,1.2,(1,.9,.78))
 V={'k':((0,1.6,1.70),(0,0,1.66),170,640,640),'p':((1.6,.02,1.70),(0,-.01,1.66),170,640,640),'q':((1.15,1.15,1.80),(0,0,1.66),170,640,640),'f':((.5,-4.6,1.1),(0,0,.93),75,480,800),'b':((-1.6,4.4,1.3),(0,0,.93),75,480,800),'s':((4.6,-.8,1.1),(0,0,.93),75,480,800),'h':((.5,-1.7,1.62),(0,0,1.5),85,700,800),'l':((.9,-2.2,.6),(0,-.05,.16),80,700,600),'w':((-.5,-2.2,1.25),(-.02,0,1.1),75,600,800)}
 for v in views:
-    a,t,l_,x,y=V[v];co.location=a;co.rotation_euler=(Vector(t)-Vector(a)).to_track_quat('-Z','Y').to_euler();c.lens=l_;sc.render.resolution_x=x;sc.render.resolution_y=y;sc.render.filepath=os.path.abspath(f'{out}_{v}.png');bpy.ops.render.render(write_still=True)
+    a,t,l_,x,y=V[v];co.location=a;co.rotation_euler=(Vector(t)-Vector(a)).to_track_quat('-Z','Y').to_euler();c.lens=l_;sc.render.resolution_x=x;sc.render.resolution_y=y;co.location.z+=float(__import__('os').environ.get('DZ',0));sc.render.filepath=os.path.abspath(f'{out}_{v}.png');bpy.ops.render.render(write_still=True)
