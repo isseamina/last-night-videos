@@ -73,7 +73,7 @@ Same sources and licenses as Cassius.
 
 ## Brica, the prefect, Rufus and the trainer
 Built the same way. Copy `source/*.py` and the person's folder into an empty folder, then:
-- The men use `hair_any.py` in place of `hair_man.py`; their hair, beard and scars are settings in `person.json`. All three need `Sports_Male_01_facial.fbx` with the `m021` pictures, and `m020_head_color.tga` for short hair (Rufus uses his own).
+- The men use `hair_any.py` in place of `hair_man.py`; their hair, beard and scars are settings in `person.json`. All three need `Sports_Male_01_facial.fbx` with the `m021` pictures, and `m020_head_color.tga` for short hair (Rufus uses his own, and also needs `skull.npy` from `source/`).
 - Heads: prefect `Business_Male_07` / `m018`, Rufus `Male_Adult_04` / `m006`, trainer `Medical_Male_03` / `m153`.
 - Brica uses `Sports_Female_01_facial.fbx` with the `f021` pictures, head `Female_Adult_09` / `f009`, and the four `f_` clips.
 - The prefect wears a cloak: run `sim.py cloak .019 60` after the tunic.

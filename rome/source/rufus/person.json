@@ -1,4 +1,4 @@
 {"name": "Rufus", "head": "Male_Adult_04", "headcode": "m006", "cloak": false, "scarf": false, "buckle": true, "pin": false, "cuirass": true, "sword": true, "bracers": true, "size": 1.07, "skin": [0.7, 1.31], "bulk": {"limb": 1.24, "torso": 1.2}, "belt": 1.03, 
 "tunic": {"hw": 0.5, "top": 1.52, "len": 0.98, "neck": 0.092, "arm": 0.28, "gather": 0.22, "stripe": "none"}, 
 "colors": {"tan": [1, 1, 1], "linen": [0.17, 0.2, 0.25], "leather": [0.25, 0.14, 0.08], "armour": [0.3, 0.155, 0.075], "tonepatch": [0.17, 0.225, 0.43, 0.57]}, 
-"hair": {"photo": "m006", "top": [0.115, 0.092, 0.078], "side": [0.125, 0.1, 0.085], "beard": [0.08, 0.06, 0.05], "thick": 0.0022, "slim": 0.02, "crop": 1.775, "detail": 1.6, "bump": 1.1, "gain": 0.55, "soft": 20, "fade": [1.64, 1.73], "floor": 0.45}}
+"hair": {"photo": "m006", "top": [0.085, 0.066, 0.054], "side": [0.095, 0.068, 0.052], "beard": [0.08, 0.06, 0.05], "thick": 0.0045, "slim": 0.02, "crop": true, "detail": 0.5, "bump": 0.15, "gain": 0.5, "soft": 14, "fade": [1.652, 1.732], "floor": 0.12, "ramp": 220, "hairline": 1.756, "coils": 0.38}}

@@ -4,12 +4,15 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as G,distance_transform_edt as DT,label
 st=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
 rd=lambda f:np.asarray(Image.open(f).convert('RGB').resize((2048,2048))).astype(float)/255
-def paint(orig,src,nrm,out,outn,color,thr=.30,ymax=1010,side=0,detail=.6,bump=.5,gain=.62,comb=None,soft=0,fade=None,back=None):
+def paint(orig,src,nrm,out,outn,color,thr=.30,ymax=1010,side=0,detail=.6,bump=.5,gain=.62,comb=None,soft=0,fade=None,back=None,plain=False):
     """color(x,y)->rgb. Every dark hair in the photo becomes a hair of the new color over clean skin, so the edge stays as soft as in the photo."""
     o=rd(orig);a=rd(src);h=w=2048;y,x=np.mgrid[0:h,0:w];lo=o@[.3,.6,.1];l=G(lo,5);m=(l<thr)&((y<ymax)|(((x<side)|(x>w-side))&(y<ymax*1.28)));lb,_=label(m);big=np.unique(lb[:40]);m=np.isin(lb,big[big>0]);m=G(m.astype(float),10)>.5;d=G(DT(m)-DT(~m),6)
     near=st(-150,-70,d);sk=(~G((d>-20).astype(float),8).astype(bool))&(lo>.33)&(d>-300);f=0;t=1e-9
     for q,k in((25,1.),(80,.02),(200,.0004)):f=f+k*np.stack([G(a[...,c]*sk,q) for c in range(3)],-1);t=t+k*G(sk.astype(float),q)
-    skin=f/t[...,None];ref=np.median(a[int(h*.17):int(h*.21),int(w*.44):int(w*.56)].reshape(-1,3),0);skin=.6*skin+.4*ref;sl=skin@[.3,.6,.1];al=a@[.3,.6,.1]
+    skin=f/t[...,None];ref=np.median(a[int(h*.17):int(h*.21),int(w*.44):int(w*.56)].reshape(-1,3),0);skin=.6*skin+.4*ref;sl=skin@[.3,.6,.1]
+    if plain: # shaved head: even skin under the shadow of hair
+        skin=.1*skin+.9*ref;sl=skin@[.3,.6,.1];pw=st(-70,0,d)[...,None];a=a*(1-pw)+skin*pw
+    al=a@[.3,.6,.1]
     alpha=np.clip((sl-al)/(sl*gain),0,1)**1.15*near;alpha=np.maximum(alpha*st(-120,-10,d),st(5,70,d));ld=np.log(lo+.03);dt=np.clip(ld-G(ld,45),-.9,.9);dt=G(dt,1.0);
     if comb is not None: # brushed-back hair on top: long soft streaks, and a hairline made of soft little tufts
         t_,s_=comb;dt=dt*(1-t_)+t_*s_*.42;af=st(-22,78,d+26*np.clip(s_,-1.6,1.6));alpha=alpha*(1-t_)+t_*af;bgm=t_*st(-140,-60,d);a=a*(1-bgm[...,None])+skin*bgm[...,None];al=a@[.3,.6,.1];ld=ld*(1-t_)+t_*s_*.30
@@ -98,17 +101,21 @@ def skull(man,top=None):
     for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
         v=np.zeros(n*3);blk.foreach_get('co',v);blk.foreach_set('co',v+D)
     me.update()
-def crop(man,d,top):
-    """a big hairdo that is modeled into the head is pulled in to a normal skull, so the hair can be short"""
-    mw=np.array(man.matrix_world);iv=np.linalg.inv(mw);me=man.data;n=len(me.vertices);a=np.zeros(n*3);me.vertices.foreach_get('co',a);P=a.reshape(-1,3)@mw[:3,:3].T+mw[:3,3];ul=me.uv_layers.active.data;dv=np.full(n,-999.)
+def crop(man,d):
+    """a head that comes with a big hairdo modeled in gets a real skull instead (skull.npy, from another finished man; all heads share one picture layout, so every point has a match), fitted to his own face"""
+    from scipy.interpolate import LinearNDInterpolator as LI,NearestNDInterpolator as NI
+    K=np.load('skull.npy').astype(float);me=man.data;mw=np.array(man.matrix_world);iv=np.linalg.inv(mw);n=len(me.vertices);a=np.zeros(n*3);me.vertices.foreach_get('co',a);P=a.reshape(-1,3)@mw[:3,:3].T+mw[:3,3];ul=me.uv_layers.active.data;I=[];U=[]
     for p in me.polygons:
         if me.materials[p.material_index].name.startswith('m009_head'):
             for l in p.loop_indices:
                 u=ul[l].uv
-                if 1-u.y<.5:i=me.loops[l].vertex_index;dv[i]=max(dv[i],d[int(np.clip((1-u.y)*2048,0,2047)),int(np.clip(u.x*2048,0,2047))])
-    x,y,z=P.T;zs=[1.555,1.58,1.60,1.62,1.64,1.66,1.68,1.70];hw=np.interp(z,zs,[.060,.060,.064,.069,.073,.077,.080,.081]);yb=np.interp(z,zs,[.060,.064,.071,.080,.089,.096,.100,.101])
-    c=np.array([0,-.004,1.70]);q=(P-c)/np.array([.081,.106,top-1.70]);k=np.maximum((np.abs(q)**2.25).sum(1)**(1/2.25),1);up=c+(P-c)/k[:,None];k2=np.maximum(np.sqrt((x/hw)**2+(y/np.where(y>0,yb,.106))**2),1);dn=np.stack([x/k2,y/k2,z],1);T=np.where((z>1.70)[:,None],up,dn)
-    w=st(-50,15,dv);D=(T-P)*w[:,None];print('## big hair pulled in up to',np.abs(D).max().round(3),'top was',z.max().round(3));D=(D@iv[:3,:3].T).ravel()
+                if 1-u.y<.5:I.append(me.loops[l].vertex_index);U.append((u.x,1-u.y))
+    I=np.array(I);U=np.array(U);T=LI(K[:,:2],K[:,2:])(U);b=np.isnan(T[:,0]);T[b]=NI(K[:,:2],K[:,2:])(U[b]);dv=d[np.clip(U[:,1]*2048,0,2047).astype(int),np.clip(U[:,0]*2048,0,2047).astype(int)]
+    f=(np.abs(U[:,0]-.5)<.13)&(U[:,1]>.17)&(U[:,1]<.24) # line the two foreheads up
+    T+=np.median(P[I][f]-T[f],0)*[0,1,1]
+    # keep his own face; scalp, temples and ears change together, so nothing tears. The change fades out across the cheeks and the neck.
+    side=st(.125,.205,np.abs(U[:,0]-.5));top=1-st(.145,.195,U[:,1]);w=np.maximum(np.maximum(side,top),st(.075,.120,np.abs(U[:,0]-.5))*(1-st(.170,.205,U[:,1])))*(1-st(.395,.47,U[:,1]))
+    D=np.zeros((n,3));c=np.zeros(n);np.add.at(D,I,(T-P[I])*w[:,None]);np.add.at(c,I,1);D/=np.maximum(c,1)[:,None];Q=P+D;hd=np.unique(I);print('## new skull: top',P[hd,2].max().round(3),'->',Q[hd,2].max().round(3),'half width',np.abs(P[hd,0]).max().round(3),'->',np.abs(Q[hd,0]).max().round(3));D=(D@iv[:3,:3].T).ravel()
     for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
         v=np.zeros(n*3);blk.foreach_get('co',v);blk.foreach_set('co',v+D)
     me.update()
