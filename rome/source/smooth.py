@@ -119,6 +119,22 @@ def crop(man,d):
     for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
         v=np.zeros(n*3);blk.foreach_get('co',v);blk.foreach_set('co',v+D)
     me.update()
+def dome(man,z0=1.700,z1=1.742,deg=2):
+    """one smooth curve from the hairline over the top to the back: no flat spots, corners or dents"""
+    mw=np.array(man.matrix_world);iv=np.linalg.inv(mw);me=man.data;n=len(me.vertices);a=np.zeros(n*3);me.vertices.foreach_get('co',a);P=a.reshape(-1,3)@mw[:3,:3].T+mw[:3,3];hd=np.zeros(n,bool)
+    for p in me.polygons:
+        if me.materials[p.material_index].name.startswith('m009_head'):hd[list(p.vertices)]=True
+    c=np.array([0,-.004,1.690]);q=P-c;r=np.linalg.norm(q,axis=1);u=q/np.maximum(r,1e-6)[:,None];s=hd&(P[:,2]>1.690)&(r>.06)
+    B=lambda u:np.stack([np.abs(u[:,0])**i*u[:,1]**j*u[:,2]**k for i in(0,2,4) for j in range(deg+1) for k in range(deg+1) if i+j+k<=deg],1)
+    A=B(u[s]);W=np.where(P[s,2]>1.745,.6,1.)[:,None]
+    co=np.linalg.solve((A*W).T@A+1e-3*np.eye(A.shape[1]),(A*W).T@r[s]);rn=B(u)@co;w=hd*st(z0,z1,P[:,2]);w=w*np.maximum(st(-.112,-.098,P[:,1]),st(1.748,1.760,P[:,2]));D=u*((rn-r)*w)[:,None]
+    Q=P+D;_,wl=np.unique(P.round(5),axis=0,return_inverse=True);wl=wl.ravel();m=wl.max()+1;G_=np.zeros((m,3));G_[wl]=Q;Ed=wl[np.array([e.vertices[:] for e in me.edges])];Ed=Ed[Ed[:,0]!=Ed[:,1]];dg=np.maximum(np.bincount(Ed.ravel(),minlength=m),1)[:,None];wn=np.zeros(m);wn[wl]=hd*st(.015,.035,P[:,1])*st(1.505,1.530,P[:,2])*(1-st(1.585,1.61,P[:,2]))
+    for _ in range(12): # and a soft line from the back of the head into the neck
+        k=np.zeros_like(G_);np.add.at(k,Ed[:,0],G_[Ed[:,1]]);np.add.at(k,Ed[:,1],G_[Ed[:,0]]);G_+=(k/dg-G_)*(.5*wn)[:,None]
+    D=G_[wl]-P;print('## smooth dome: moved up to',np.linalg.norm(D,axis=1).max().round(4),'top',P[hd,2].max().round(3),'->',(P+D)[hd,2].max().round(3));D=(D@iv[:3,:3].T).ravel()
+    for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
+        v=np.zeros(n*3);blk.foreach_get('co',v);blk.foreach_set('co',v+D)
+    me.update()
 def bald():
     """keep a copy of the person before hair, so the hair can be redone any time"""
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath('s2.blend'))

@@ -88,7 +88,7 @@ if WHO['bulk']: # thinner or heavier: limbs and torso move toward or away from t
             if n in SEG:
                 a_,b_=SEG[n];t_=np.clip((p-a_)@(b_-a_)/((b_-a_)@(b_-a_)),0,1);fade=1-(sm_(.75,1,t_) if ('Forearm' in n or 'Calf' in n) else 0);D_[v.index]+=g.weight*(BK['limb']-1)*fade*(p-(a_+t_*(b_-a_)))
             elif any(k in n for k in('Spine','Pelvis','Clavicle')):
-                f_=g.weight*(1-sm_(1.36,1.47,p[2]));D_[v.index]+=f_*(BK['torso']-1)*np.array([p[0],p[1]-.01,0])
+                f_=g.weight*(1-sm_(1.36,1.47,p[2]));D_[v.index]+=f_*(BK['torso']-1-BK.get('waist',0)*np.exp(-((p[2]-1.06)/.105)**2)+BK.get('chest',0)*np.exp(-((p[2]-1.30)/.09)**2))*np.array([p[0],p[1]-.01,0])
                 if p[1]<0:D_[v.index]+=np.array([0,-1,0])*g.weight*BK.get('belly',0)*np.exp(-((p[2]-1.08)/.13)**2)*np.exp(-(p[0]/.12)**2)
     d_=(D_@iw_[:3,:3].T).ravel()
     for blk in ([k.data for k in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
