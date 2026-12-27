@@ -311,7 +311,7 @@ def straps(side):
     x=np.array([v.co for v in out.verts]);F=[[v.index for v in f.verts] for f in out.faces];rb=np.array([bmw@v.co for v in man.data.vertices]);d,i=cKDTree(rb).query(x,k=3);w=(wt[i]/(d[...,None]+.004)).sum(1);w/=w.sum(1,keepdims=True);t4=np.sort(w,1)[:,-4][:,None];w=np.where(w>=t4,w,0);w/=w.sum(1,keepdims=True)
     make('Sandal_'+side,x,F,np.stack([x[:,0]*5+x[:,2]*3,x[:,1]*5+x[:,2]*3],1),['leather'],w=w,posed=False)
 straps('L');straps('R');log('sandals')
-if WHO['cloak']:
+if WHO['cloak'] and not WHO['live']:
     # ---- drop tunic faces that sit fully under the cloak, so they can never poke through
     t_o=bpy.data.objects['Tunic'];tp=POSED['Tunic'];cF=cl['F'];NC=NAp;rows=np.arange(len(cp))//NC;cols=np.arange(len(cp))%NC;ins=(rows>=2)&(rows<n1-4)&(cols>=2)&(cols<NC-2);b=bmesh.new();b.from_mesh(t_o.data);b.verts.ensure_lookup_table();ds=[]
     for fc in b.faces:
@@ -323,7 +323,7 @@ if WHO['cloak']:
             if h[0] is None or not ins[cF[h[2]]].all():cov=False;break
         if cov:ds.append(fc)
     print('## hidden tunic faces',len(ds),'of',len(b.faces));bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(t_o.data);b.free()
-if WHO['shawl'] and WHO['cloak']: # same for the belt
+if WHO['shawl'] and WHO['cloak'] and not WHO['live']: # same for the belt
     bo=bpy.data.objects['Belt'];bx=POSED['Belt'];b=bmesh.new();b.from_mesh(bo.data);ds=[]
     for fc in b.faces:
         p=np.mean([bx[v.index] for v in fc.verts],0);dx=np.array([p[0],p[1],0.]);dx/=np.linalg.norm(dx);sd=np.array([-dx[1],dx[0],0.]);cov=True
@@ -332,12 +332,25 @@ if WHO['shawl'] and WHO['cloak']: # same for the belt
             if h[0] is None or not ins[cF[h[2]]].all():cov=False;break
         if cov:ds.append(fc)
     bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(bo.data);b.free()
+# ---- moving version: keep the whole body, but draw covered skin in a little so it can never show through the cloth
+if WHO['live']:
+    from scipy.spatial import cKDTree as _K
+    me_=man.data;sl_=np.zeros(len(me_.vertices),bool)
+    for p_ in me_.polygons:
+        if man.data.materials[p_.material_index].name.startswith('m021'):sl_[list(p_.vertices)]=True
+    tw_=wt[:,[j for j,bn in enumerate(bones) if any(q_ in bn for q_ in('Spine','Pelvis','Thigh','Clavicle'))]].sum(1);z_=P[:,2];lo_,hi_=WHO['skin'];k_=np.clip((z_-(lo_-.06))/.08,0,1)*np.clip((hi_+.03-z_)/.05,0,1)*np.clip((tw_-.45)/.4,0,1)*sl_
+    co_=np.array([v.co for v in me_.vertices]);nn_=np.array([v.normal for v in me_.vertices]);_,iv_=np.unique(np.round(co_,4),axis=0,return_inverse=True);iv_=iv_.ravel();ac_=np.zeros((iv_.max()+1,3));np.add.at(ac_,iv_,nn_);nn_=ac_[iv_];nn_/=np.linalg.norm(nn_,axis=1,keepdims=True)+1e-9
+    sc_=1/np.linalg.norm(np.array(man.matrix_world)[:3,0]);mv_=-nn_*(k_*.013*sc_)[:,None]
+    for kb_ in(me_.shape_keys.key_blocks if me_.shape_keys else [me_]):
+        dd_=kb_.data if me_.shape_keys else me_.vertices;q_=np.empty(len(dd_)*3);dd_.foreach_get('co',q_);dd_.foreach_set('co',(q_.reshape(-1,3)+mv_).ravel())
+    me_.vertices.foreach_set('co',(co_+mv_).ravel());print('## covered skin drawn in:',int((k_>.5).sum()),'points')
 # ---- remove skin that is always covered
 b=bmesh.new();b.from_mesh(man.data);tw=lambda i,k:sum(wt[i,j] for j,bn in enumerate(bones) if any(q_ in bn for q_ in k));ds=[]
 for fc in b.faces:
     if not man.data.materials[fc.material_index].name.startswith('m021'):continue
     z=np.mean([P[v.index][2] for v in fc.verts]);c=np.mean([tw(v.index,('Spine','Pelvis','Thigh','Clavicle')) for v in fc.verts])
     lu=b.loops.layers.uv.active;uu_=sum(l[lu].uv.x for l in fc.loops)/len(fc.loops);vv_=1-sum(l[lu].uv.y for l in fc.loops)/len(fc.loops);suit=WHO['body']=='Sports_Female_01' and man.data.materials[fc.material_index].name.startswith('m021_body') and .27<uu_<.73 and vv_>.755 # swimsuit of the base body
+    if WHO['live']:continue
     if suit or (c>.75 and WHO['skin'][0]<z<WHO['skin'][1]):ds.append(fc)
 bmesh.ops.delete(b,geom=ds,context='FACES');b.to_mesh(man.data);b.free();man.data.polygons.foreach_set('use_smooth',[True]*len(man.data.polygons))
 # shape keys worth keeping for blinking, talking and mood
