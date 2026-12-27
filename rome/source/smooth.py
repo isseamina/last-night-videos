@@ -87,14 +87,15 @@ def slim(man,amt=.05,z0=1.655,z1=1.73):
     for blk in ([k.data for k in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
         c=np.zeros(n*3);blk.foreach_get('co',c);blk.foreach_set('co',c+D)
     me.update()
-def skull(man,top=None):
+def skull(man,top=None,shape=None):
     """round the back of the head: full curve behind, smooth taper into the neck. Ears and face stay put."""
     zs=[1.555,1.58,1.60,1.62,1.64,1.66,1.68,1.70];yb=[.063,.066,.072,.081,.090,.097,.101,.102];hw=[.063,.062,.066,.070,.074,.078,.081,.083]
+    if shape:yb,hw=shape
     mw=np.array(man.matrix_world);iv=np.linalg.inv(mw);me=man.data;n=len(me.vertices);a=np.zeros(n*3);me.vertices.foreach_get('co',a);P=a.reshape(-1,3)@mw[:3,:3].T+mw[:3,3]
     x,y,z=P.T;hd=np.zeros(n,bool)
     for p in me.polygons:
         if me.materials[p.material_index].name.startswith('m009_head'):hd[list(p.vertices)]=True
-    top=top or P[hd,2].max();c=np.array([0,0,1.70]);ax=np.array([.083,.102,top-1.70]);q=P-c;e=2.25
+    top=top or P[hd,2].max();c=np.array([0,0,1.70]);ax=np.array([hw[-1],yb[-1],top-1.70]);q=P-c;e=2.25
     kd=(np.abs(q/ax)**e).sum(1)**(1/e);up=c+q/np.maximum(kd,.2)[:,None]
     h=np.interp(z,zs,hw);b=np.interp(z,zs,yb);k=np.sqrt((x/h)**2+(y/b)**2);dn=np.stack([x/np.maximum(k,.2),y/np.maximum(k,.2),z],1)
     T=np.where((z>1.70)[:,None],up,dn);w=st(.012,.055,y)*st(1.555,1.60,z)*hd;D=(T-P)*w[:,None];print('## back of head moved up to',np.abs(D).max().round(4));D=(D@iv[:3,:3].T).ravel()
@@ -119,7 +120,7 @@ def crop(man,d):
     for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:
         v=np.zeros(n*3);blk.foreach_get('co',v);blk.foreach_set('co',v+D)
     me.update()
-def dome(man,z0=1.700,z1=1.742,deg=2):
+def dome(man,z0=1.700,z1=1.742,deg=2,nape=0):
     """one smooth curve from the hairline over the top to the back: no flat spots, corners or dents"""
     mw=np.array(man.matrix_world);iv=np.linalg.inv(mw);me=man.data;n=len(me.vertices);a=np.zeros(n*3);me.vertices.foreach_get('co',a);P=a.reshape(-1,3)@mw[:3,:3].T+mw[:3,3];hd=np.zeros(n,bool)
     for p in me.polygons:
@@ -128,8 +129,10 @@ def dome(man,z0=1.700,z1=1.742,deg=2):
     B=lambda u:np.stack([np.abs(u[:,0])**i*u[:,1]**j*u[:,2]**k for i in(0,2,4) for j in range(deg+1) for k in range(deg+1) if i+j+k<=deg],1)
     A=B(u[s]);W=np.where(P[s,2]>1.745,.6,1.)[:,None]
     co=np.linalg.solve((A*W).T@A+1e-3*np.eye(A.shape[1]),(A*W).T@r[s]);rn=B(u)@co;w=hd*st(z0,z1,P[:,2]);w=w*np.maximum(st(-.112,-.098,P[:,1]),st(1.748,1.760,P[:,2]));D=u*((rn-r)*w)[:,None]
-    Q=P+D;_,wl=np.unique(P.round(5),axis=0,return_inverse=True);wl=wl.ravel();m=wl.max()+1;G_=np.zeros((m,3));G_[wl]=Q;Ed=wl[np.array([e.vertices[:] for e in me.edges])];Ed=Ed[Ed[:,0]!=Ed[:,1]];dg=np.maximum(np.bincount(Ed.ravel(),minlength=m),1)[:,None];wn=np.zeros(m);wn[wl]=hd*st(.015,.035,P[:,1])*st(1.505,1.530,P[:,2])*(1-st(1.585,1.61,P[:,2]))
-    for _ in range(12): # and a soft line from the back of the head into the neck
+    if nape: # the back of the head curves in and flows into the neck, no lump over the collar
+        rd_=np.stack([P[:,0],P[:,1]+.01],1);rd_/=np.maximum(np.linalg.norm(rd_,axis=1),1e-6)[:,None];am=nape*np.where(P[:,2]>1.598,np.exp(-((P[:,2]-1.598)/.042)**2),np.exp(-((P[:,2]-1.598)/.026)**2))*st(.012,.050,P[:,1])*hd;D[:,:2]-=rd_*am[:,None]
+    Q=P+D;_,wl=np.unique(P.round(5),axis=0,return_inverse=True);wl=wl.ravel();m=wl.max()+1;G_=np.zeros((m,3));G_[wl]=Q;Ed=wl[np.array([e.vertices[:] for e in me.edges])];Ed=Ed[Ed[:,0]!=Ed[:,1]];dg=np.maximum(np.bincount(Ed.ravel(),minlength=m),1)[:,None];wn=np.zeros(m);wn[wl]=hd*st(.0,.025,P[:,1])*st(1.525,1.55,P[:,2])*(1-st(1.63,1.66,P[:,2]))
+    for _ in range(14): # and a soft line from the back of the head into the neck
         k=np.zeros_like(G_);np.add.at(k,Ed[:,0],G_[Ed[:,1]]);np.add.at(k,Ed[:,1],G_[Ed[:,0]]);G_+=(k/dg-G_)*(.5*wn)[:,None]
     D=G_[wl]-P;print('## smooth dome: moved up to',np.linalg.norm(D,axis=1).max().round(4),'top',P[hd,2].max().round(3),'->',(P+D)[hd,2].max().round(3));D=(D@iv[:3,:3].T).ravel()
     for blk in ([k_.data for k_ in me.shape_keys.key_blocks] if me.shape_keys else [])+[me.vertices]:

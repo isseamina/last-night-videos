@@ -77,4 +77,4 @@ Built the same way. Copy `source/*.py` and the person's folder into an empty fol
 - Heads: prefect `Business_Male_07` / `m018`, Rufus `Male_Adult_04` / `m006`, trainer `Medical_Male_03` / `m153`.
 - Brica uses `Sports_Female_01_facial.fbx` with the `f021` pictures, head `Female_Adult_09` / `f009`, and the four `f_` clips.
 - The prefect wears a cloak: run `sim.py cloak .019 60` after the tunic.
-- Rufus is 7% taller than the others. His sword, armour and wrist guards are part of his file.
+- Rufus is 5% taller than the others. His sword, armour and wrist guards are part of his file.

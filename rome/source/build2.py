@@ -66,7 +66,7 @@ if WHO['cuirass']: # stiff leather armour around the chest; the tunic is held in
         q_=np.concatenate([sp[tor&(np.abs(sp[:,2]-z)<.02)][:,:2]*1.04])-[0,.01];q_=q_[np.abs(q_[:,0])<.235];h=ConvexHull(q_);den=CD@h.equations[:,:2].T;CR.append(np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1))
     from scipy.ndimage import gaussian_filter as GF
     CR=GF(np.array(CR),(2.5,2.0),mode=('nearest','wrap'))+.016;CR[:6]+=np.linspace(.012,0,6)[:,None]
-    sleeve=np.abs(x2[:,0])>np.interp(x2[:,2],CZ,np.maximum(CR[:,0],CR[:,48]))+.012;sleeve&=np.abs(x2[:,0])>np.interp(x2[:,2],[1.13,1.27],[.265,.17]);a_=x2-[0,.01,0];th_=np.arctan2(a_[:,1],a_[:,0])%(2*np.pi);rr_=np.linalg.norm(a_[:,:2],axis=1);iz=np.interp(x2[:,2],CZ,np.arange(30));lim=CR[np.round(iz).astype(int),np.round(th_/(2*np.pi)*96).astype(int)%96]-.007;sh_=np.clip((x2[:,2]-(BZ-.13))/.05,0,1)*(1-np.clip((x2[:,2]-1.31)/.05,0,1))*(~sleeve);k_=np.where(rr_>lim,(lim/rr_-1)*sh_+1,1);x2[:,0]*=k_;x2[:,1]=(x2[:,1]-.01)*k_+.01
+    sleeve=np.abs(x2[:,0])>np.interp(x2[:,2],CZ,np.maximum(CR[:,0],CR[:,48]))+.012;sleeve&=np.abs(x2[:,0])>np.interp(x2[:,2],[1.13,1.30],[.285,.185]);a_=x2-[0,.01,0];th_=np.arctan2(a_[:,1],a_[:,0])%(2*np.pi);rr_=np.linalg.norm(a_[:,:2],axis=1);iz=np.interp(x2[:,2],CZ,np.arange(30));lim=CR[np.round(iz).astype(int),np.round(th_/(2*np.pi)*96).astype(int)%96]-.007;sh_=np.clip((x2[:,2]-(BZ-.13))/.05,0,1)*(1-np.clip((x2[:,2]-1.31)/.05,0,1))*(~sleeve);k_=np.where(rr_>lim,(lim/rr_-1)*sh_+1,1);x2[:,0]*=k_;x2[:,1]=(x2[:,1]-.01)*k_+.01
     E9=grid_edges(F2);c9=np.maximum(np.bincount(E9.ravel(),minlength=len(x2)),1)[:,None];mv=(k_<.999).astype(float);nb=np.zeros(len(x2));np.add.at(nb,E9[:,0],mv[E9[:,1]]);np.add.at(nb,E9[:,1],mv[E9[:,0]]);ed_=((nb>0)&(nb<c9[:,0])).astype(float)[:,None]
     for _ in range(4):
         q9=np.zeros_like(ed_);np.add.at(q9,E9[:,0],ed_[E9[:,1]]);np.add.at(q9,E9[:,1],ed_[E9[:,0]]);ed_=np.maximum(ed_,.75*np.minimum(q9/2,1))
@@ -80,6 +80,19 @@ if WHO['cuirass']: # keep the sleeves outside his arms
         ex9=(np.linalg.norm(x2[:,:2]-[0,.01],axis=1)>lim+.004)|(sh_<.5);ex9&=np.abs(x2[:,0])>.187;g9=(d9[:,0]<.07)&(h9<.017)&ex9;x2=x2+n9*(np.clip(.017-h9,0,.03)*g9*.6)[:,None]
         if it9<20:
             q9=np.zeros_like(x2);np.add.at(q9,E9[:,0],x2[E9[:,1]]);np.add.at(q9,E9[:,1],x2[E9[:,0]]);x2=x2+(q9/c9-x2)*.35*np.minimum(ed_+.0,1)*ex9[:,None]
+    # below the belt everything hangs straight down: no puffed-out hips or seat
+    HZ=np.linspace(.50,BZ-.03,34);bd=sp[(arms<.12)&(sp[:,2]<1.0)];hr=lambda q:(lambda h:(lambda den:np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1))(CD@h.equations[:,:2].T))(ConvexHull(q));Hs=[];Hb=[]
+    for z in HZ:
+        q_=x2[(np.abs(x2[:,2]-z)<.02)&(np.abs(x2[:,0])<.30)][:,:2]-[0,.01];Hs.append(hr(q_) if len(q_)>20 else np.full(96,np.nan));q_=bd[np.abs(bd[:,2]-z)<.02][:,:2]-[0,.01];Hb.append(hr(q_)+.024)
+    Hs=np.array(Hs);ok_=~np.isnan(Hs[:,0]);Hs=Hs[ok_];HZ=HZ[ok_];Hb=np.array(Hb)[ok_];k7=int(np.argmin(np.abs(HZ-.76)));t7=np.clip((HZ-HZ[k7])/(HZ[-1]-HZ[k7]),0,1)[:,None];wst=CR[3]-.004;Lm=wst*t7+np.maximum(Hb[k7],wst*.98)*(1-t7);Lm=np.where(HZ[:,None]<HZ[k7],np.maximum(Hb,Lm),Lm);Lm=GF(Lm,(1.5,2),mode=('nearest','wrap'));fc=np.minimum(1,Lm/Hs);fc=GF(fc,(1.,2),mode=('nearest','wrap'))
+    from scipy.ndimage import map_coordinates as MC
+    b9=(x2[:,2]<BZ+.0)&(np.abs(x2[:,0])<.32);a9=np.arctan2(x2[:,1]-.01,x2[:,0])%(2*np.pi);f9=MC(np.concatenate([fc,fc[:,:1]],1),[np.interp(x2[:,2],HZ,np.arange(len(HZ))),a9/(2*np.pi)*96],order=1,mode='nearest');f9=1+(f9-1)*np.clip((BZ-x2[:,2])/.04,0,1)*b9;x2[:,0]*=f9;x2[:,1]=(x2[:,1]-.01)*f9+.01;print('## skirt pulled in to',f9.min().round(3))
+    il_=np.where((sp[:,2]<.95)&(arms<.05))[0];tl_=cKDTree(sp[il_]);lo9=(x2[:,2]<.93)&(np.abs(x2[:,0])<.34)
+    for it9 in range(22): # cloth always outside the legs, bridging softly between them
+        d9,i9=tl_.query(x2,k=4);j9=il_[i9];h9=((x2[:,None]-sp[j9])*sn[j9]).sum(-1);w9=1/(d9+.004);h9=(h9*w9).sum(1)/w9.sum(1);out=x2-[0,.01,0];out[:,2]=0;out/=np.maximum(np.linalg.norm(out,axis=1),1e-6)[:,None];g9=lo9&(d9[:,0]<.09)&(h9<.013);x2=x2+out*(np.clip(.013-h9,0,.03)*g9*.7)[:,None]
+        if it9<18:
+            q9=np.zeros_like(x2);np.add.at(q9,E9[:,0],x2[E9[:,1]]);np.add.at(q9,E9[:,1],x2[E9[:,0]]);dl=q9/c9-x2;dl[:,2]=0;x2=x2+dl*(.22*lo9*(c9[:,0]>3.5))[:,None]
+    print('## skirt points inside the legs',int((lo9&(h9<0)&(d9[:,0]<.05)).sum()))
     print('## sleeve points still inside the arm',int(((h9<0)&ex9&(d9[:,0]<.07)).sum()))
 make('Tunic',x2,F2,tu['uv'][used]*3.2,['linen','clavi'],tu['mat'],mask=m,it=40)
 if WHO['cloak']:
@@ -125,7 +138,7 @@ if WHO['cuirass']:
     X_=[];F_=[];U_=[];n0=0;tpts=POSED['Tunic'];Hh=[]
     for z in np.linspace(BZ-.055,BZ-.255,7):
         q_=tpts[np.abs(tpts[:,2]-z)<.016][:,:2]-[0,.01];h=ConvexHull(q_);den=CD@h.equations[:,:2].T;Hh.append(np.where(den>1e-6,-h.equations[:,2]/np.maximum(den,1e-6),9).min(1)+.007)
-    Hh=np.array(Hh);Hh[0]=np.minimum(Hh[0],CR[0]+.004);Hh=np.maximum.accumulate(Hh,0)
+    Hh=np.array(Hh);Hh[0]=np.minimum(Hh[0],CR[0]+.004);Hh=np.maximum(np.maximum.accumulate(Hh,0),CR[0]+.003)
     for k in range(22):
         t0=2*np.pi*k/22;w_=2*np.pi/22*.43
         for lay in(0,1):
